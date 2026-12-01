@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aperçu refonte PronoRadar</title>
+<style>
+:root{--bg:#050807;--card:#0e1512;--line:#1c2a24;--g:#22e07a;--g2:#0fa955;--t:#eef6f1;--m:#8aa096}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#020403;color:var(--t);font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;padding:24px 16px}
+h1{text-align:center;font-size:22px;margin-bottom:6px}.sub{text-align:center;color:var(--m);margin-bottom:28px}
+.wrap{display:flex;flex-wrap:wrap;gap:28px;justify-content:center}
+.step{width:300px}.lab{color:var(--g);font-weight:800;font-size:12px;letter-spacing:.12em;margin-bottom:8px}
+.lab b{color:var(--t);letter-spacing:0;font-size:14px;display:block;margin-top:2px}
+.ph{height:600px;border-radius:34px;border:6px solid #1a1f1d;background:radial-gradient(120% 60% at 50% 0,#0b2a1b 0,var(--bg) 60%);overflow:hidden;position:relative;padding:18px 14px 80px}
+.bar{height:4px;background:var(--line);border-radius:4px;margin:4px 0 18px}.bar i{display:block;height:100%;background:var(--g);border-radius:4px}
+.kick{color:var(--g);font-size:10px;font-weight:800;letter-spacing:.18em}
+.big{font-size:22px;font-weight:900;line-height:1.1;margin:6px 0 10px}.big em{color:var(--g);font-style:normal}
+.muted{color:var(--m);font-size:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;text-align:center;font-size:11px;font-weight:700}
+.logo{width:44px;height:44px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;font-weight:900;font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tile{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:16px 8px;text-align:center;font-weight:800;font-size:12px}
+.tile.on{border-color:var(--g);box-shadow:0 0 0 1px var(--g) inset,0 0 20px #22e07a33}
+.cta{position:absolute;left:14px;right:14px;bottom:18px;background:linear-gradient(180deg,var(--g),var(--g2));color:#03140a;font-weight:900;text-align:center;border-radius:16px;padding:14px;box-shadow:0 8px 24px #22e07a44}
+.row{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:12px;margin-top:9px}
+.row.on{border-color:var(--g)}.time{color:var(--m);font-size:11px;font-weight:800;width:42px}
+.teams{flex:1;font-weight:800;font-size:13px}.teams div{display:flex;align-items:center;gap:6px}
+.dot{width:16px;height:16px;border-radius:50%;display:inline-block}
+.chk{width:22px;height:22px;border-radius:50%;border:2px solid #34443d}.row.on .chk{background:var(--g);border-color:var(--g)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.chip{border:1px solid var(--line);border-radius:99px;padding:5px 10px;font-size:11px;font-weight:700;color:var(--m)}.chip.on{color:#03140a;background:var(--g);border-color:var(--g)}
+.hero{border:1px solid var(--line);background:linear-gradient(160deg,#0f2219,#0a110e);border-radius:22px;padding:14px;text-align:center}
+.vs{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+.vs .logo{width:50px;height:50px}.score{font-size:34px;font-weight:900;letter-spacing:.04em}
+.pill{display:inline-block;background:#22e07a1f;border:1px solid var(--g);color:var(--g);border-radius:99px;padding:5px 12px;font-weight:900;font-size:11px}
+.gauge{width:64px;height:64px;border-radius:50%;margin:10px auto 0;display:grid;place-items:center;background:conic-gradient(var(--g) 0 72%,#1c2a24 0)}
+.gauge span{width:50px;height:50px;border-radius:50%;background:#0a110e;display:grid;place-items:center;font-weight:900;font-size:13px}
+.tabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:3px;margin:12px 0 10px}
+.tabs span{flex:1;text-align:center;font-size:10.5px;font-weight:800;padding:7px 0;border-radius:11px;color:var(--m)}.tabs .on{background:var(--g);color:#03140a}
+.bet{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px;margin-top:7px;font-size:12px;font-weight:700}
+.bet small{display:block;color:var(--m);font-weight:600}.add{background:#22e07a1f;color:var(--g);border:1px solid var(--g);border-radius:10px;padding:5px 8px;font-size:11px;font-weight:900}
+.add.done{background:var(--g);color:#03140a}
+.pl{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px;margin-top:7px;font-size:12px;font-weight:800}
+.pl .h{display:flex;justify-content:space-between}.pl small{color:var(--m);font-weight:600}
+.pb{height:6px;border-radius:6px;background:#1c2a24;margin-top:7px}.pb i{display:block;height:100%;border-radius:6px;background:var(--g)}
+.nav{position:absolute;left:10px;right:10px;bottom:10px;height:58px;border-radius:22px;background:#0b110ecc;border:1px solid var(--line);display:flex;align-items:center;justify-content:space-around;font-size:9px;color:var(--m);font-weight:700}
+.nav .c{width:58px;height:58px;margin-top:-30px;border-radius:50%;background:linear-gradient(180deg,var(--g),var(--g2));color:#03140a;display:grid;place-items:center;font-weight:900;font-size:9.5px;box-shadow:0 6px 20px #22e07a66;text-align:center}
+.slip{background:#f3f7f4;color:#0a1410;border-radius:16px;padding:12px;margin-top:10px}
+.slip .l{display:flex;justify-content:space-between;font-size:12px;font-weight:800;padding:7px 0;border-bottom:1px dashed #c9d6cf}.slip .l small{display:block;color:#5c6f66;font-weight:600}
+.tot{display:flex;justify-content:space-between;align-items:end;margin-top:10px}.tot b{font-size:26px;color:var(--g2)}
+.note{max-width:960px;margin:34px auto 0;color:var(--m);font-size:13px;line-height:1.6}
+.note h2{color:var(--t);font-size:16px;margin:16px 0 6px}
+</style></head><body>
+<h1>Refonte PronoRadar : aperçu écran par écran</h1>
+<p class="sub">Maquette statique, rien n'est encore modifié dans l'app. Plus de coupons tout faits : des analyses, et chacun compose son coupon.</p>
+<div class="wrap">
+
+<div class="step"><div class="lab">ÉCRAN 1 · ACCUEIL (1re visite)<b>Ce que l'IA a vu juste hier</b></div><div class="ph">
+<div class="bar"><i style="width:20%"></i></div>
+<div class="kick">IA · FOOTBALL · HOCKEY</div>
+<div class="big">L'IA qui analyse<br><em>tes matchs.</em></div>
+<div class="row" style="justify-content:space-between"><span class="muted">Analyses justes hier</span><b style="color:var(--g);font-size:18px">7 / 9</b></div>
+<div class="pl"><div class="h"><span>Arsenal – Chelsea</span><span style="color:var(--g)">✓ 2-1</span></div><small>Pronostic : Victoire Arsenal · Confiance 74 %</small></div>
+<div class="pl"><div class="h"><span>PSG – Lens</span><span style="color:var(--g)">✓</span></div><small>Plus de 2,5 buts · Confiance 68 %</small></div>
+<div class="pl"><div class="h"><span>Inter – Roma</span><span style="color:#ff6b6b">✗</span></div><small>Les deux marquent · Confiance 61 %</small></div>
+<div class="cta">Voir les analyses du jour</div></div></div>
+
+<div class="step"><div class="lab">ÉCRAN 2 · PERSONNALISATION<b>Club préféré et championnats (3 questions max)</b></div><div class="ph">
+<div class="bar"><i style="width:45%"></i></div>
+<div class="kick">PERSONNALISATION</div><div class="big">Tes terrains de jeu ?</div>
+<p class="muted">L'IA mettra ces matchs en avant.</p>
+<div class="grid2">
+<div class="tile on">🏴 Premier League</div><div class="tile on">🇫🇷 Ligue 1</div>
+<div class="tile">🇪🇸 La Liga</div><div class="tile on">⭐ Ligue des champions</div>
+<div class="tile">🇩🇪 Bundesliga</div><div class="tile">🏒 NHL</div></div>
+<div class="cta">Continuer</div></div></div>
+
+<div class="step"><div class="lab">ÉCRAN 3 · MATCHS<b>Choisis jusqu'à 5 matchs à analyser</b></div><div class="ph">
+<div class="chips"><span class="chip on">Aujourd'hui</span><span class="chip">Demain</span><span class="chip">Mes ligues</span><span class="chip">Hockey</span></div>
+<div class="muted">Sélectionnés : 2 / 5</div>
+<div class="row"><div class="time">MER.<br>20:45</div><div class="teams"><div><i class="dot" style="background:#6cabdd"></i>Man City</div><div><i class="dot" style="background:#0057b8"></i>Brighton</div></div><div class="chk"></div></div>
+<div class="row on"><div class="time">MER.<br>21:00</div><div class="teams"><div><i class="dot" style="background:#ef0107"></i>Arsenal</div><div><i class="dot" style="background:#034694"></i>Chelsea</div></div><div class="chk"></div></div>
+<div class="row on"><div class="time">MER.<br>21:00</div><div class="teams"><div><i class="dot" style="background:#004170"></i>PSG</div><div><i class="dot" style="background:#ffd500"></i>Lens</div></div><div class="chk"></div></div>
+<div class="row"><div class="time">JEU.<br>01:00</div><div class="teams"><div><i class="dot" style="background:#c8102e"></i>Canadiens</div><div><i class="dot" style="background:#00205b"></i>Maple Leafs</div></div><div class="chk"></div></div>
+<div class="cta">Analyser ces 2 matchs</div></div></div>
+
+<div class="step"><div class="lab">ÉCRAN 4 · FICHE D'ANALYSE<b>Onglet Probabilités, avec « + Coupon »</b></div><div class="ph">
+<div class="hero"><div class="muted">Premier League · Emirates · 21:00</div>
+<div class="vs"><div><div class="logo" style="background:#ef0107">ARS</div><b style="font-size:11px">Arsenal</b></div><div class="score">2-1</div><div><div class="logo" style="background:#034694">CHE</div><b style="font-size:11px">Chelsea</b></div></div>
+<span class="pill">🏆 VICTOIRE ARSENAL</span>
+<div class="gauge"><span>72 %</span></div><div class="muted" style="margin-top:4px">Confiance élevée</div></div>
+<div class="tabs"><span>Analyse</span><span class="on">Probabilités</span><span>Joueurs</span><span>Scénarios</span></div>
+<div class="bet"><div>Victoire Arsenal<small>72 % · cote 1,85</small></div><span class="add done">✓ Ajouté</span></div>
+<div class="bet"><div>Plus de 2,5 buts<small>64 % · cote 1,70</small></div><span class="add">+ Coupon</span></div>
+<div class="bet"><div>Les deux marquent<small>58 % · cote 1,80</small></div><span class="add">+ Coupon</span></div>
+<div class="nav"><span>Accueil</span><span>Matchs</span><span class="c">Analyser</span><span>Coupon</span><span>Profil</span></div></div></div>
+
+<div class="step"><div class="lab">ÉCRAN 5 · FICHE D'ANALYSE<b>Onglet Joueurs : buteurs probables</b></div><div class="ph">
+<div class="tabs" style="margin-top:0"><span>Analyse</span><span>Probabilités</span><span class="on">Joueurs</span><span>Scénarios</span></div>
+<div class="kick" style="margin:6px 0">ARSENAL</div>
+<div class="pl"><div class="h"><span style="color:var(--g)">Saka</span><span>41 %</span></div><small>9 b · 6 pd cette saison</small><div class="pb"><i style="width:41%"></i></div></div>
+<div class="pl"><div class="h"><span>Havertz</span><span>33 %</span></div><small>7 b · 2 pd</small><div class="pb"><i style="width:33%"></i></div></div>
+<div class="kick" style="margin:12px 0 6px">CHELSEA</div>
+<div class="pl"><div class="h"><span style="color:var(--g)">Palmer</span><span>36 %</span></div><small>8 b · 5 pd</small><div class="pb"><i style="width:36%"></i></div></div>
+<div class="pl"><div class="h"><span>Jackson</span><span>27 %</span></div><small>6 b · 1 pd</small><div class="pb"><i style="width:27%"></i></div></div>
+<div class="nav"><span>Accueil</span><span>Matchs</span><span class="c">Analyser</span><span>Coupon</span><span>Profil</span></div></div></div>
+
+<div class="step"><div class="lab">ÉCRAN 6 · MON COUPON<b>Composé par l'utilisateur, partageable</b></div><div class="ph">
+<div class="kick">MON COUPON</div><div class="big">3 sélections</div>
+<div class="slip">
+<div class="l"><div>Victoire Arsenal<small>Arsenal – Chelsea · 72 %</small></div><span>1,85</span></div>
+<div class="l"><div>Plus de 2,5 buts<small>PSG – Lens · 66 %</small></div><span>1,62</span></div>
+<div class="l" style="border:0"><div>Saka buteur<small>Arsenal – Chelsea · 41 %</small></div><span>2,40</span></div>
+<div class="tot"><span style="font-size:11px;font-weight:800;color:#5c6f66">COTE TOTALE<br>Chance estimée 20 %</span><b>7,19</b></div></div>
+<div class="muted" style="margin-top:8px">⚠ Deux sélections du même match : l'app le signale.</div>
+<div class="grid2"><div class="tile">Partager l'image</div><div class="tile on">Suivre le coupon</div></div>
+<div class="nav"><span>Accueil</span><span>Matchs</span><span class="c">Analyser</span><span style="color:var(--g)">Coupon ●3</span><span>Profil</span></div></div></div>
+
+</div>
+<div class="note">
+<h2>Ce qui disparaît</h2>Coupons du jour, coupons de l'IA, générateur automatique, coupons hockey tout faits.
+<h2>Ce qui change</h2>Le bilan public mesure la justesse des analyses (pronostic principal, score exact, buteurs). Le Suivi devient le suivi de tes propres coupons.
+<h2>Repris de PronoBot</h2>Personnalisation courte (club et ligues), sélection de 5 matchs, cartes en relief, gros bouton d'action en bas. Pas de paywall ni de paiement pour l'instant ; on pourra ajouter un accès premium plus tard (Wave, Orange Money…) si tu le veux.
+</div>
+</body></html>
