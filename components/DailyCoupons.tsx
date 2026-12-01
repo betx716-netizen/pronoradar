@@ -37,12 +37,15 @@ export function DailyCoupons({
   onUnlock,
   refreshKey,
   title = "Coupons du jour",
+  headless = false,
 }: {
   onResults: (r: DailyResult[]) => void;
   onOpen: (r: AnalysisResult) => void;
   onUnlock: () => void;
   refreshKey: string;
   title?: string;
+  /** Charge seulement les analyses du jour, sans afficher de coupons (l'app ne propose plus de coupons tout faits). */
+  headless?: boolean;
 }) {
   const [data, setData] = useState<Daily | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +75,7 @@ export function DailyCoupons({
     return () => clearInterval(t);
   }, [data, load]);
 
+  if (headless) return null;
   if (error && !data) {
     return (
       <section className="mb-6 rounded-2xl border border-dashed border-border p-4 text-sm text-muted">

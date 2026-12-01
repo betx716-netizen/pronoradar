@@ -3,6 +3,8 @@
 import { CATEGORY_LABELS } from "@/lib/coupon";
 import type { MarketCategory, MarketPick } from "@/lib/schemas";
 import { edge, isValueBet } from "@/lib/value";
+import type { CouponLeg } from "@/lib/coupon";
+import { AddToCoupon } from "./AddToCoupon";
 
 const ORDER: MarketCategory[] = [
   "resultat", "double_chance", "rembourse", "mi_temps", "mi_temps_fin", "handicap", "buts", "buts_equipe", "les_deux_marquent",
@@ -16,13 +18,13 @@ function probColor(p: number) {
 }
 
 /** Tous les paris d'un match, regroupés par marché, avec probabilité, cote et origine de la donnée. */
-export function MarketsPanel({ picks }: { picks: MarketPick[] }) {
-  const groups = ORDER.map((c) => [c, picks.filter((p) => p.category === c)] as const).filter(([, list]) => list.length);
+export function MarketsPanel({ picks, toLeg, only, title = "Probabilités de chaque pari" }: { picks: MarketPick[]; toLeg?: (p: MarketPick) => CouponLeg; only?: MarketCategory[]; title?: string }) {
+  const groups = (only ?? ORDER).map((c) => [c, picks.filter((p) => p.category === c)] as const).filter(([, list]) => list.length);
   if (groups.length === 0) return null;
   return (
     <section className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Marchés analysés</h3>
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">{title}</h3>
         <p className="text-xs text-muted">
           <span className="text-accent">●</span> cote bookmaker · <span className="text-gold">◆</span> cote estimée par l&apos;IA
         </p>
@@ -44,11 +46,12 @@ export function MarketsPanel({ picks }: { picks: MarketPick[] }) {
                           <span className="ml-1.5 rounded bg-accent px-1.5 py-0.5 text-[0.625rem] font-bold text-on-accent">VALUE +{edge(p)!.toFixed(1)} %</span>
                         )}
                       </span>
-                      <span className="shrink-0 tabular-nums">
+                      <span className="flex shrink-0 items-center gap-2 tabular-nums">
                         <strong>{p.probability.toFixed(0)} %</strong>
                         <span className={`ml-2 rounded-md px-1.5 py-0.5 text-xs ${p.oddsSource === "bookmaker" ? "bg-accent-soft text-accent" : "bg-gold-soft text-gold"}`}>
                             {p.oddsSource === "bookmaker" ? "●" : "◆"} {p.odds.toFixed(2)}
                           </span>
+                        {toLeg && <AddToCoupon leg={toLeg(p)} />}
                       </span>
                     </div>
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-3">

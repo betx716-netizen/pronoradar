@@ -16,6 +16,8 @@ import type {
   SourceType,
 } from "@/lib/schemas";
 import { MarketsPanel } from "./MarketsPanel";
+import type { CouponLeg } from "@/lib/coupon";
+import type { MarketPick } from "@/lib/schemas";
 import { useEffect, useState } from "react";
 import { Pitch } from "./Pitch";
 import { LiveDot } from "./LiveBoard";
@@ -202,7 +204,9 @@ function SourceCard({
   );
 }
 
-type Tab = "resume" | "compos" | "marches" | "sources";
+type Tab = "resume" | "compos" | "marches" | "joueurs" | "scenarios" | "sources";
+const PLAYER_CATS = ["buteur", "buteur_ou_passeur", "passeur", "premier_but"] as const;
+const SCENARIO_CATS = ["score_exact", "mi_temps_fin", "resultat_buts", "resultat_btts", "ecart"] as const;
 
 export function AnalysisView({ result }: { result: AnalysisResult }) {
   const { analysis, consensus, usage, consultedPages } = result;
@@ -276,12 +280,21 @@ export function AnalysisView({ result }: { result: AnalysisResult }) {
     match.date,
   ]);
 
+  const picks = result.picks ?? [];
+  const has = (cats: readonly string[]) => picks.some((p) => cats.includes(p.category));
   const tabs: { id: Tab; label: string; hidden?: boolean }[] = [
-    { id: "resume", label: "Résumé" },
-    { id: "compos", label: "Compositions", hidden: sport !== "football" },
-    { id: "marches", label: "Paris", hidden: !result.picks?.length },
+    { id: "resume", label: "Analyse" },
+    { id: "marches", label: "Probabilités", hidden: !picks.length },
+    { id: "joueurs", label: "Joueurs", hidden: !has(PLAYER_CATS) },
+    { id: "scenarios", label: "Scénarios", hidden: !has(SCENARIO_CATS) },
+    { id: "compos", label: "Compos", hidden: sport !== "football" },
     { id: "sources", label: `Sources (${totalSources})` },
   ];
+  const toLeg = (p: MarketPick): CouponLeg => ({ match: `${match.home} – ${match.away}`, competition: match.competition, date: match.date ?? null, pick: p });
+  // Pronostic principal et indice de confiance (probabilité de l'issue retenue par l'IA).
+  const mainPct = Math.round(aiDist[ai.predicted_outcome] ?? Math.max(...Object.values(aiDist)));
+  const mainLabel = ai.predicted_outcome === "draw" ? "MATCH NUL" : `VICTOIRE ${name(ai.predicted_outcome).toUpperCase()}`;
+  const confLabel = mainPct >= 70 ? "Élevée" : mainPct >= 55 ? "Bonne" : mainPct >= 45 ? "Prudente" : "Faible";
 
   const team = (s: "home" | "away") => (
     <button
@@ -364,9 +377,13 @@ export function AnalysisView({ result }: { result: AnalysisResult }) {
                 </p>
               </>
             )}
-            <span className="mt-2 inline-block rounded-full bg-white/10 px-2.5 py-0.5 text-[0.6875rem] font-semibold">
-              Confiance {ai.confidence}
+            <span className="mt-2 inline-block max-w-[11rem] truncate rounded-full border border-accent bg-accent/15 px-2.5 py-0.5 text-[0.625rem] font-extrabold text-accent">
+              🏆 {mainLabel}
             </span>
+            <div className="mx-auto mt-2 grid h-14 w-14 place-items-center rounded-full" style={{ background: `conic-gradient(var(--accent) 0 ${mainPct}%, rgba(255,255,255,.12) 0)` }}>
+              <span className="grid h-11 w-11 place-items-center rounded-full bg-[#121216] text-xs font-extrabold">{mainPct} %</span>
+            </div>
+            <p className="mt-1 text-[0.625rem] text-white/60">Confiance {confLabel.toLowerCase()}</p>
           </div>
           {team("away")}
         </div>
@@ -665,7 +682,28 @@ export function AnalysisView({ result }: { result: AnalysisResult }) {
 
       {tab === "marches" && result.picks && (
         <div className="fade-in">
-          <MarketsPanel picks={result.picks} />
+          <MarketsPanel picks={result.picks} toLeg={toLeg} />
+        </div>
+      )}
+
+      {tab === "joueurs" && (
+        <div className="fade-in">
+          <MarketsPanel picks={picks} toLeg={toLeg} only={[...PLAYER_CATS]} title="Joueurs décisifs probables" />
+        </div>
+      )}
+
+      {tab === "scenarios" && (
+        <div className="fade-in space-y-4">
+          {ai.key_factors?.length > 0 && (
+            <Card title="Comment le match peut tourner">
+              <ul className="list-disc space-y-1.5 pl-5 text-[0.9375rem] leading-relaxed">
+                {ai.key_factors.map((f) => (
+                  <li key={f}>{f}</li>
+                ))}
+              </ul>
+            </Card>
+          )}
+          <MarketsPanel picks={picks} toLeg={toLeg} only={[...SCENARIO_CATS]} title="Scores et déroulés probables" />
         </div>
       )}
 

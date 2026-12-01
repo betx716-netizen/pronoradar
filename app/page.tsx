@@ -2,15 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnalysisView } from "@/components/AnalysisView";
-import { Onboarding, PAYWALL_FLAG } from "@/components/Onboarding";
-import { CouponBuilder } from "@/components/CouponBuilder";
-import { AiCoupons } from "@/components/AiCoupons";
+import { Onboarding, PAYWALL_FLAG, loadPrefs } from "@/components/Onboarding";
+import { MyCoupon } from "@/components/MyCoupon";
+import { useMyCoupon } from "@/lib/myCoupon";
 import { BetTracker } from "@/components/BetTracker";
 import { ResultsGrid } from "@/components/ResultsGrid";
 import { OddsButton } from "@/components/OddsButton";
 import { TopPicks } from "@/components/TopPicks";
 import { TopScorers } from "@/components/TopScorers";
-import { TopCoupons } from "@/components/TopCoupons";
 import { DailyCoupons, type DailyResult } from "@/components/DailyCoupons";
 import { TeamLogo } from "@/components/TeamLogo";
 import { LeagueLogo } from "@/components/LeagueLogo";
@@ -242,6 +241,7 @@ function MatchCard({
 
 function App() {
   const [tab, setTab] = useState<Tab>("matchs");
+  const myCoupon = useMyCoupon();
   const [sport, setSport] = useState<Sport>("football");
   const [leagues, setLeagues] = useState<string[]>([]);
   const [byLeague, setByLeague] = useState<Record<string, LeagueFixtures>>({});
@@ -251,7 +251,6 @@ function App() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [running, setRunning] = useState(false);
   const [autoCoupons, setAutoCoupons] = useState(0);
-  const [couponTab, setCouponTab] = useState<"ia" | "manuel">("ia");
   // Championnats choisis pour les analyses et les coupons (vide = tous), gardés sur l'appareil.
   const [leagueFilter, setLeagueFilterState] = useState<string[]>([]);
   useEffect(() => {
@@ -469,13 +468,21 @@ function App() {
     return known.length ? known.reduce((a, b) => a + b, 0) : countByDay.get(d) ?? 0;
   };
   const dayCount = countByDay.get(activeDay) ?? 0;
-  // Les championnats qui jouent le jour choisi passent en tête ; ensuite l'ordre habituel.
+  // Favoris choisis à l'inscription : ils passent en tête (sans rien cacher), si l'utilisateur l'a demandé.
+  const [favs, setFavs] = useState<{ teams: string[]; leagues: string[] }>({ teams: [], leagues: [] });
+  useEffect(() => {
+    const p = loadPrefs();
+    if (p?.auto) setFavs({ teams: p.teams, leagues: p.leagues });
+  }, []);
+  const favTeam = (f: Fixture) => favs.teams.some((t) => sameTeam(t, f.home) || sameTeam(t, f.away));
+  // Les championnats qui jouent le jour choisi passent en tête (favoris d'abord) ; ensuite l'ordre habituel.
   const orderedLeagues = useMemo(() => {
     const list = LEAGUES[sport];
     const n = (name: string) =>
       byLeague[name]?.status === "done" ? (byLeague[name]?.fixtures ?? []).filter((f) => f.date === activeDay).length : dayCounts[activeDay]?.[name] ?? 0;
-    return list.map((l, i) => ({ l, i, n: n(l.name) })).sort((a, b) => Number(b.n > 0) - Number(a.n > 0) || a.i - b.i).map((x) => x.l);
-  }, [sport, byLeague, dayCounts, activeDay]);
+    const fav = (name: string) => Number(favs.leagues.includes(name));
+    return list.map((l, i) => ({ l, i, n: n(l.name) })).sort((a, b) => Number(b.n > 0) - Number(a.n > 0) || fav(b.l.name) - fav(a.l.name) || a.i - b.i).map((x) => x.l);
+  }, [sport, byLeague, dayCounts, activeDay, favs]);
   const playingElsewhere = orderedLeagues.filter((l) => !leagues.includes(l.name) && (countOn(l.name, activeDay) ?? 0) > 0).length;
 
   const byLeagueDay = useMemo(
@@ -484,14 +491,19 @@ function App() {
         .map((l) => {
           const days = new Map<string, Fixture[]>();
           for (const f of [...(byLeague[l]?.fixtures ?? [])].filter((x) => x.date === activeDay).sort((a, b) =>
-            (a.date + (a.time ?? "")).localeCompare(b.date + (b.time ?? "")),
+            Number(favTeam(b)) - Number(favTeam(a)) || (a.date + (a.time ?? "")).localeCompare(b.date + (b.time ?? "")),
           )) {
             days.set(f.date, [...(days.get(f.date) ?? []), f]);
           }
           return [l, [...days.entries()]] as const;
         })
-        .filter(([, days]) => days.length > 0),
-    [leagues, byLeague, activeDay],
+        .filter(([, days]) => days.length > 0)
+        .sort(([a, da], [b, db]) => {
+          const score = (name: string, d: (typeof da)) => Number(d.some(([, fs]) => fs.some(favTeam))) * 2 + Number(favs.leagues.includes(name));
+          return score(b, db) - score(a, da);
+        }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [leagues, byLeague, activeDay, favs],
   );
 
   // Le coupon puise dans les analyses de la session et dans celles des dernières 48 heures.
@@ -828,7 +840,7 @@ function App() {
     },
     {
       id: "analyses",
-      label: "Analyses",
+      label: "Analyser",
       icon: "analyses",
       count: visibleJobs.length || undefined,
     },
@@ -836,6 +848,7 @@ function App() {
       id: "coupon",
       label: "Coupon",
       icon: "coupon",
+      count: myCoupon.length || undefined,
     },
     { id: "suivi", label: "Suivi", icon: "suivi" },
   ];
@@ -943,8 +956,7 @@ function App() {
               }
               loading={searching}
             />
-            <DailyCoupons onResults={importDaily} onOpen={setDetail} onUnlock={unlock} refreshKey={`${session.email}|${premium}`} />
-            <TopCoupons refreshKey={autoCoupons + (tab === "matchs" ? 1 : 0)} onOpen={() => goTo("coupon")} />
+            <DailyCoupons headless onResults={importDaily} onOpen={setDetail} onUnlock={unlock} refreshKey={`${session.email}|${premium}`} />
             <TopPicks results={visibleResults} onOpen={setDetail} />
             <TopScorers results={visibleResults} onOpen={setDetail} locked={!premium} onUnlock={unlock} />
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -1298,61 +1310,11 @@ function App() {
           </section>
         )}
 
-        {/* Toujours monté (caché hors de l'onglet) : les coupons de l'IA se génèrent même depuis l'accueil. */}
-        <section className={tab === "coupon" ? "fade-in" : "hidden"}>
-            {/* Deux espaces séparés : les coupons faits par l'IA, et le générateur où l'on règle tout soi-même. */}
-            <LeagueFilter counts={leagueCounts} selected={activeFilter} onChange={setLeagueFilter} />
-            <div className="mb-5 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-surface p-1">
-              {(
-                [
-                  ["ia", "Coupons de l'IA"],
-                  ["manuel", "Générateur manuel"],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  onClick={() => setCouponTab(id)}
-                  className={`rounded-xl py-2.5 text-sm font-semibold transition ${couponTab === id ? "bg-accent text-on-accent" : "text-muted"}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            {/* Les deux restent montés pour que la génération automatique de l'IA se fasse même sur l'autre onglet. */}
-            <div className={couponTab === "ia" ? "" : "hidden"}>
-              {tab === "coupon" && (
-                <DailyCoupons
-                  title="Coupons du jour préparés par l'IA"
-                  onResults={importDaily}
-                  onOpen={setDetail}
-                  onUnlock={unlock}
-                  refreshKey={`${session.email}|${premium}`}
-                />
-              )}
-              <h2 className="mb-2 font-display text-3xl leading-none">Coupons sur tes analyses</h2>
-              {activeFilter.length > 0 && (
-                <p className="mb-3 rounded-xl bg-accent-soft px-3 py-2 text-sm text-accent">
-                  Championnats choisis : {activeFilter.join(", ")} ({couponPool.length} match{couponPool.length > 1 ? "s" : ""}). Touche « Générer » pour que l&apos;IA refasse les coupons avec ce choix.
-                </p>
-              )}
-              <AiCoupons
-                results={couponPool}
-                autoKey={autoCoupons}
-                clearedAt={couponClearedAt}
-                onClearAll={clearCoupon}
-              />
-            </div>
-            <div className={couponTab === "manuel" ? "" : "hidden"}>
-              <p className="mb-4 text-sm text-muted">
-                Vous choisissez l&apos;objectif, le nombre maximum de sélections
-                et les marchés : le coupon se construit à partir de vos analyses
-                de matchs pas encore joués ({couponPool.length} match
-                {couponPool.length > 1 ? "s" : ""}
-                {activeFilter.length ? ` · ${activeFilter.join(", ")}` : ""}).
-              </p>
-              <CouponBuilder results={couponPool} onClear={clearCoupon} />
-            </div>
+        {tab === "coupon" && (
+          <section className="fade-in">
+            <MyCoupon onTrack={() => goTo("suivi")} onBrowse={() => goTo("analyses")} />
           </section>
+        )}
 
         {tab === "suivi" && (
           <section className="fade-in">
@@ -1370,11 +1332,27 @@ function App() {
 
       {/* Barre du bas : l'onglet actif s'ouvre en pastille (icône + nom), les autres restent en icône seule. */}
       <nav
-        className="fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-1 rounded-full border border-border bg-surface/90 p-1.5 shadow-[0_10px_34px_-8px_rgba(0,0,0,0.35)] backdrop-blur-xl lg:hidden"
+        className="fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-1 rounded-[1.75rem] border border-border bg-surface/90 p-1.5 shadow-[0_10px_34px_-8px_rgba(0,0,0,0.35)] backdrop-blur-xl lg:hidden"
         role="tablist"
       >
         {tabs.map((t) => {
           const active = tab === t.id;
+          // Bouton central « Analyser », plus gros et surélevé.
+          if (t.id === "analyses")
+            return (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={active}
+                aria-label={t.label}
+                onClick={() => goTo(t.id)}
+                className="relative -mt-8 flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-full bg-accent text-on-accent shadow-[0_8px_24px_-4px_var(--accent)] ring-4 ring-bg transition active:scale-95"
+              >
+                <Icon name={t.icon} />
+                <span className="text-[0.625rem] font-extrabold">Analyser</span>
+                {t.count !== undefined && <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-text px-1 text-[0.625rem] leading-5 text-bg">{t.count > 99 ? "99+" : t.count}</span>}
+              </button>
+            );
           return (
             <button
               key={t.id}
@@ -1382,20 +1360,12 @@ function App() {
               aria-selected={active}
               aria-label={t.label}
               onClick={() => goTo(t.id)}
-              className={`relative flex h-12 items-center justify-center gap-2 overflow-hidden rounded-full font-semibold transition-all duration-300 active:scale-95 ${
-                active ? "flex-[2.4] bg-accent text-on-accent shadow-[0_6px_18px_-4px_var(--accent)]" : "flex-1 text-muted"
-              }`}
+              className={`relative flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[0.6875rem] font-semibold transition active:scale-95 ${active ? "text-accent" : "text-muted"}`}
             >
               <Icon name={t.icon} />
-              <span
-                className={`whitespace-nowrap text-[0.95rem] transition-all duration-300 ${active ? "max-w-[7rem] opacity-100" : "max-w-0 opacity-0"}`}
-              >
-                {t.label}
-              </span>
-              {t.count !== undefined && !active && (
-                <span className="absolute right-[14%] top-1 min-w-4 rounded-full bg-accent px-1 text-[0.625rem] leading-4 text-on-accent">
-                  {t.count > 99 ? "99+" : t.count}
-                </span>
+              {t.label}
+              {t.count !== undefined && (
+                <span className="absolute right-[18%] top-0 min-w-4 rounded-full bg-accent px-1 text-[0.625rem] leading-4 text-on-accent">{t.count > 99 ? "99+" : t.count}</span>
               )}
             </button>
           );
