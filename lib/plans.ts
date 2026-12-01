@@ -1,7 +1,7 @@
 // Offres et limites de l'accès gratuit. Partagé par le serveur (contrôle d'accès) et l'interface (affichage).
 // Pour changer un prix ou une durée, il suffit de modifier ce fichier. CinetPay exige un montant multiple de 5.
 
-export type PlanId = "semaine" | "mois" | "trimestre";
+export type PlanId = "semaine" | "mois";
 
 export type Plan = {
   id: PlanId;
@@ -13,9 +13,8 @@ export type Plan = {
 };
 
 export const PLANS: Plan[] = [
-  { id: "semaine", label: "1 semaine", days: 7, price: 1000, perDay: "≈ 143 F / jour" },
-  { id: "mois", label: "1 mois", days: 30, price: 3000, perDay: "100 F / jour", badge: "Le plus choisi" },
-  { id: "trimestre", label: "3 mois", days: 90, price: 7500, perDay: "≈ 83 F / jour", badge: "-17 %" },
+  { id: "semaine", label: "1 semaine", days: 7, price: 3500, perDay: "500 F / jour" },
+  { id: "mois", label: "1 mois", days: 30, price: 10000, perDay: "≈ 333 F / jour", badge: "Le plus choisi" },
 ];
 
 export const findPlan = (id: string) => PLANS.find((p) => p.id === id) ?? null;
