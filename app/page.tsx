@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnalysisView } from "@/components/AnalysisView";
+import { Onboarding, PAYWALL_FLAG, loadPrefs } from "@/components/Onboarding";
 import { CouponBuilder } from "@/components/CouponBuilder";
 import { AiCoupons } from "@/components/AiCoupons";
 import { BetTracker } from "@/components/BetTracker";
@@ -27,7 +28,6 @@ import { usePasswordRecovery, useSession } from "@/lib/session";
 import { ChangePassword } from "@/components/app/ChangePassword";
 import { INFO_PAGES } from "@/lib/legal";
 import { LeagueFilter } from "@/components/LeagueFilter";
-import { Landing } from "@/components/Landing";
 import { MaintenanceScreen, fetchMaintenance, type MaintenanceState } from "@/components/Maintenance";
 import { useReferralCapture } from "@/components/app/Referral";
 import { LiveBoard, LiveDot } from "@/components/LiveBoard";
@@ -257,7 +257,9 @@ function App() {
   useEffect(() => {
     try {
       const v = JSON.parse(localStorage.getItem("pronoradar.leagueFilter") ?? "[]");
-      if (Array.isArray(v)) setLeagueFilterState(v.filter((x) => typeof x === "string"));
+      if (Array.isArray(v) && v.length) setLeagueFilterState(v.filter((x) => typeof x === "string"));
+      // Sinon : les championnats choisis à l'inscription.
+      else setLeagueFilterState((loadPrefs()?.leagues ?? []).filter((l) => l !== "NHL"));
     } catch {}
   }, []);
   const setLeagueFilter = (next: string[]) => {
@@ -299,6 +301,16 @@ function App() {
       .catch(() => setMe(null));
   }, [session.ready, session.email, accountKey]);
   const premium = me?.premium ?? false;
+  // Fin du parcours d'arrivée : le nouvel inscrit voit tout de suite l'offre VIP (une seule fois).
+  useEffect(() => {
+    if (!me) return;
+    try {
+      if (localStorage.getItem(PAYWALL_FLAG)) {
+        localStorage.removeItem(PAYWALL_FLAG);
+        if (!me.premium) setPaywall(true);
+      }
+    } catch {}
+  }, [me]);
   const unlock = () => (session.email ? setPaywall(true) : setAccount(true));
   const [error, setError] = useState<string | null>(null);
   const [quotas, setQuotas] = useState<Quotas>({
@@ -1501,7 +1513,6 @@ function App() {
 // Sans compte connecté : page d'accueil avec inscription (obligatoire). Une fois connecté : l'application.
 export default function Home() {
   const session = useSession();
-  const enter = () => window.scrollTo(0, 0);
   // Site en travaux : page d'attente pour tous, sauf l'administrateur. Vérifié à l'ouverture puis chaque minute.
   const [works, setWorks] = useState<MaintenanceState | null>(null);
   useEffect(() => {
@@ -1520,10 +1531,10 @@ export default function Home() {
   if (!session.ready)
     return (
       <div className="opacity-0">
-        <Landing onEnter={enter} />
+        <Onboarding />
       </div>
     );
-  if (!session.email) return <Landing onEnter={enter} />;
+  if (!session.email) return <Onboarding />;
   return (
     <>
       {works?.on && (
