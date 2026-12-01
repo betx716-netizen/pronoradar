@@ -3,7 +3,7 @@
 import { setKeyOverrides } from "./env";
 import { db, supabaseConfigured } from "./supabase";
 
-export const EDITABLE_KEYS = ["GEMINI_API_KEY", "TAVILY_API_KEY", "GROQ_API_KEY"] as const;
+export const EDITABLE_KEYS = ["GEMINI_API_KEY", "TAVILY_API_KEY", "GROQ_API_KEY", "SASPAY_SECRET_KEY", "SASPAY_WEBHOOK_SECRET"] as const;
 let loadedAt = 0;
 
 /** Recharge les clés de la base (au plus une fois par minute). */

@@ -198,7 +198,7 @@ export function Paywall({ signedIn, email, onClose }: { signedIn: boolean; email
             </button>
             {cinetpay && (
               <button type="button" onClick={payOnline} disabled={busy} className="w-full py-1 text-[0.875rem] font-semibold text-accent">
-                Ou payer en ligne (carte, Moov, MTN)
+                Ou payer en ligne : Wave, Orange Money, MTN, Moov, carte (activation immédiate)
               </button>
             )}
           </form>

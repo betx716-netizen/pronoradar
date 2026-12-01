@@ -8,6 +8,8 @@ const LABELS: Record<string, string> = {
   GEMINI_API_KEY: "Gemini (IA et recherche Google)",
   TAVILY_API_KEY: "Tavily (recherche de secours)",
   GROQ_API_KEY: "Groq (IA de secours)",
+  SASPAY_SECRET_KEY: "SasPay : clé secrète (sk_live_…)",
+  SASPAY_WEBHOOK_SECRET: "SasPay : secret de signature du webhook",
 };
 
 /** Administrateur : remplacer les clés des services depuis l'app (prioritaires sur celles de Vercel). */
