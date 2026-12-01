@@ -63,18 +63,21 @@ export const premiumRequired = () => Response.json({ error: "Réservé aux membr
 
 // ── Analyse gratuite du jour (comptes non Premium) ──
 export const FREE_ANALYSES_PER_DAY = 1;
+// Membres VIP : limite haute mais réelle, pour que les quotas des services d'IA tiennent pour tous les abonnés.
+// Réglable sans toucher au code avec la variable VIP_DAILY_ANALYSES.
+export const vipAnalysesPerDay = () => Math.max(1, Number(process.env.VIP_DAILY_ANALYSES) || 15);
 const usageDay = () => new Date().toISOString().slice(0, 10);
 
 /** Consomme une analyse gratuite du jour. Faux si la limite est déjà atteinte. */
-export async function useFreeAnalysis(viewer: Viewer): Promise<boolean> {
+export async function useFreeAnalysis(viewer: Viewer, limit = FREE_ANALYSES_PER_DAY): Promise<boolean> {
   if (isDemo()) {
     const k = `${viewer.id}|${usageDay()}`;
     const n = demoStore().free.get(k) ?? 0;
-    if (n >= FREE_ANALYSES_PER_DAY) return false;
+    if (n >= limit) return false;
     demoStore().free.set(k, n + 1);
     return true;
   }
-  const { data, error } = await db().rpc("use_free_analysis", { p_user: viewer.id, p_day: usageDay(), p_limit: FREE_ANALYSES_PER_DAY });
+  const { data, error } = await db().rpc("use_free_analysis", { p_user: viewer.id, p_day: usageDay(), p_limit: limit });
   if (error) throw new Error(error.message);
   return data === true;
 }

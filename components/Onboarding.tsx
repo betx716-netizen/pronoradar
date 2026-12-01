@@ -247,7 +247,7 @@ export function Onboarding() {
             <>
               {kicker("PERSONNALISATION")}
               {title("Tes terrains de jeu ?")}
-              <p className="mt-2 text-muted">Choisis au moins un championnat : l&apos;IA concentrera ses analyses dessus.</p>
+              <p className="mt-2 text-muted">Ils s&apos;afficheront en premier. Une fois débloqué, tous les matchs disponibles sont à toi : tu choisis ceux que tu veux analyser.</p>
               <div className="mt-5 grid grid-cols-2 gap-3">
                 {LEAGUES.map((l) => {
                   const on = leagues.includes(l);
@@ -263,7 +263,7 @@ export function Onboarding() {
                   );
                 })}
               </div>
-              {cta(leagues.length ? `Continuer · ${leagues.length} championnat${leagues.length > 1 ? "s" : ""}` : "Choisis au moins un championnat", () => go(3), !leagues.length)}
+              {cta(leagues.length ? `Continuer · ${leagues.length} championnat${leagues.length > 1 ? "s" : ""}` : "Passer", () => go(3))}
             </>
           )}
 
@@ -272,17 +272,16 @@ export function Onboarding() {
               {kicker("TON IA")}
               {title(
                 <>
-                  On analyse <span className="text-accent">automatiquement</span> tes matchs ?
+                  Tes équipes <span className="text-accent">en premier</span> chaque jour ?
                 </>,
               )}
               <p className="mt-3 text-muted">
-                Chaque jour, l&apos;IA prépare l&apos;analyse complète des matchs {teams.length ? `de ${teams.slice(0, 2).map((t) => SHORT[t] ?? t).join(" et ")} et ` : ""}de tes {leagues.length} championnat
-                {leagues.length > 1 ? "s" : ""}, avant même que tu y penses.
+                Chaque jour, tous les matchs disponibles sont prêts à être analysés. On met en tête ceux {teams.length ? `de ${teams.slice(0, 2).map((t) => SHORT[t] ?? t).join(" et ")} et ` : ""}de tes championnats, et c&apos;est toi qui choisis lesquels analyser.
               </p>
               <div className="mt-6 space-y-3">
                 {[
-                  [true, "Oui, analyse pour moi", "Recommandé"],
-                  [false, "Non, je choisirai moi-même", ""],
+                  [true, "Oui, mets mes favoris en avant", "Recommandé"],
+                  [false, "Non, montre-moi tout sans tri", ""],
                 ].map(([v, label, sub]) => (
                   <button
                     key={String(v)}

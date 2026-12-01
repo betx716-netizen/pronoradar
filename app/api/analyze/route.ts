@@ -4,7 +4,7 @@ import { sameTeam } from "@/lib/espn";
 import { findFixtures } from "@/lib/fixtures";
 import { guardOpen, isDemo, streamTask } from "@/lib/http";
 import { AnalyzeRequestSchema } from "@/lib/schemas";
-import { getViewer, refundFreeAnalysis, unauthorized, useFreeAnalysis } from "@/lib/user";
+import { getViewer, refundFreeAnalysis, unauthorized, useFreeAnalysis, vipAnalysesPerDay } from "@/lib/user";
 
 export const runtime = "nodejs";
 export const maxDuration = 300; // une analyse complète prend 1 à 4 minutes
@@ -22,11 +22,14 @@ export async function POST(req: Request) {
   }
   const input = parsed.data;
 
-  const free = !viewer.premium;
-  if (free && !(await useFreeAnalysis(viewer))) {
+  // Chaque analyse est comptée (sauf pour l'administrateur) : 1 par jour en gratuit, une limite haute en VIP.
+  const free = !viewer.admin;
+  if (free && !(await useFreeAnalysis(viewer, viewer.premium ? vipAnalysesPerDay() : 1))) {
     return Response.json(
-      { error: "Tu as déjà utilisé ton analyse gratuite du jour. Passe en Premium pour en lancer autant que tu veux.", code: "premium" },
-      { status: 402 },
+      viewer.premium
+        ? { error: `Tu as atteint ta limite de ${vipAnalysesPerDay()} analyses aujourd'hui. Elle se renouvelle demain.` }
+        : { error: "Tu as déjà utilisé ton analyse gratuite du jour. Passe en VIP pour analyser tous les matchs.", code: "premium" },
+      { status: viewer.premium ? 429 : 402 },
     );
   }
   return streamTask(async (progress) => {

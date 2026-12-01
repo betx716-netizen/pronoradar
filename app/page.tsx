@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnalysisView } from "@/components/AnalysisView";
-import { Onboarding, PAYWALL_FLAG, loadPrefs } from "@/components/Onboarding";
+import { Onboarding, PAYWALL_FLAG } from "@/components/Onboarding";
 import { CouponBuilder } from "@/components/CouponBuilder";
 import { AiCoupons } from "@/components/AiCoupons";
 import { BetTracker } from "@/components/BetTracker";
@@ -257,9 +257,7 @@ function App() {
   useEffect(() => {
     try {
       const v = JSON.parse(localStorage.getItem("pronoradar.leagueFilter") ?? "[]");
-      if (Array.isArray(v) && v.length) setLeagueFilterState(v.filter((x) => typeof x === "string"));
-      // Sinon : les championnats choisis à l'inscription.
-      else setLeagueFilterState((loadPrefs()?.leagues ?? []).filter((l) => l !== "NHL"));
+      if (Array.isArray(v)) setLeagueFilterState(v.filter((x) => typeof x === "string"));
     } catch {}
   }, []);
   const setLeagueFilter = (next: string[]) => {

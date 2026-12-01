@@ -26,10 +26,10 @@ export const FREE_MATCH_TIPS = 3;
 export const FREE_ANALYSES_LABEL = "1 analyse gratuite par jour";
 
 export const PREMIUM_PERKS = [
-  "Les 6 coupons du jour préparés par l'IA, de la cote 2 à la cote 50",
-  "L'analyse complète de tous les matchs du jour",
-  "Analyses illimitées sur les matchs de 27 championnats (gratuit : 1 par jour)",
-  "Coupons de l'IA et générateur manuel sur tes analyses",
+  "Tous les matchs disponibles débloqués : tu choisis ceux que tu veux analyser",
+  "Score exact, buteurs probables, probabilités et scénarios",
+  "Jusqu'à 15 analyses par jour, sur tous les matchs disponibles (gratuit : 1 par jour)",
+  "Compose ton propre coupon à partir des analyses",
   "Analyse en direct pendant les matchs",
 ];
 
