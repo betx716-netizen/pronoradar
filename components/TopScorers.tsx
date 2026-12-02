@@ -1,9 +1,12 @@
 "use client";
 
 import type { AnalysisResult, MarketPick } from "@/lib/schemas";
-import { useClubColors } from "@/lib/teamColors";
 import { Icon } from "./Icon";
-import { Jersey } from "./Pitch";
+import { AddToCoupon } from "./AddToCoupon";
+import { parsePlayer } from "./PlayersPanel";
+import { SectionTitle } from "./SectionTitle";
+import { TeamLogo } from "./TeamLogo";
+import { sameTeam } from "@/lib/live";
 import { ScrollRow } from "./ScrollRow";
 
 type Scorer = { r: AnalysisResult; p: MarketPick; player: string; team: string | null };
@@ -20,29 +23,31 @@ function teamOf(r: AnalysisResult, player: string) {
 }
 
 function ScorerCard({ s, rank, onOpen }: { s: Scorer; rank: number; onOpen: () => void }) {
-  const colors = useClubColors(s.team);
-  const shirt = colors?.shirt ?? "#334155";
-  const detail = colors?.detail ?? "#ffffff";
+  const m = s.r.analysis.match;
+  const info = parsePlayer(s.p);
+  const team = s.team ?? (info.team && (sameTeam(info.team, m.home) ? m.home : sameTeam(info.team, m.away) ? m.away : null));
+  const pct = Math.round(s.p.probability);
   return (
-    <button
-      onClick={onOpen}
-      className="relative w-40 shrink-0 snap-start overflow-hidden rounded-3xl p-3 text-left text-white shadow-lg transition active:scale-95"
-      style={{ background: `linear-gradient(160deg, ${shirt}, #0f172a 85%)` }}
-    >
-      <span className="absolute left-2.5 top-2.5 rounded-full bg-white/90 px-2 py-0.5 text-[0.6875rem] font-black text-[#0f172a]">#{rank}</span>
-      <div className="flex justify-center pt-4 [&_svg]:h-20 [&_svg]:w-20">
-        <Jersey shirt={shirt} detail={detail} number="" />
+    <article className="relative w-44 shrink-0 snap-start rounded-3xl border border-border bg-surface p-3.5">
+      <button onClick={onOpen} className="block w-full text-left">
+        <div className="flex items-center justify-between">
+          <span className="rounded-full bg-accent px-2 py-0.5 text-[0.6875rem] font-black text-on-accent">#{rank}</span>
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-white/95">{team ? <TeamLogo name={team} sport={m.sport} size={26} /> : "⚽"}</span>
+        </div>
+        <p className="mt-3 line-clamp-2 min-h-[2.5rem] font-display text-xl uppercase leading-none">{s.player}</p>
+        <p className="mt-1 truncate text-[0.6875rem] text-muted">{info.goals !== null ? `${info.goals} b · ${info.assists} pd · ` : ""}{m.home} – {m.away}</p>
+        <div className="mt-2 flex items-end justify-between">
+          <span className="font-display text-3xl leading-none text-accent">{pct} %</span>
+          <span className="text-xs text-muted">cote {s.p.odds.toFixed(2)}</span>
+        </div>
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3">
+          <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+        </div>
+      </button>
+      <div className="mt-2.5 flex justify-center">
+        <AddToCoupon leg={{ match: `${m.home} – ${m.away}`, competition: m.competition, date: m.date ?? null, pick: s.p }} />
       </div>
-      <p className="mt-1 line-clamp-2 min-h-[2.4rem] font-display text-xl uppercase leading-none">{s.player}</p>
-      <p className="mt-1 truncate text-[0.6875rem] text-white/70">
-        {s.r.analysis.match.home} – {s.r.analysis.match.away}
-      </p>
-      <div className="mt-2 rounded-xl bg-white/95 px-2 py-1.5 text-center text-[#0f172a]">
-        <p className="text-[0.625rem] font-semibold uppercase text-[#5d6270]">{s.p.category === "buteur" ? "Buteur" : s.p.category === "passeur" ? "Passeur" : "Buteur ou passeur"}</p>
-        <p className="font-display text-2xl leading-none">{s.p.odds.toFixed(2)}</p>
-        <p className="text-[0.625rem] text-[#5d6270]">{Math.round(s.p.probability)} % selon l&apos;IA</p>
-      </div>
-    </button>
+    </article>
   );
 }
 
@@ -53,12 +58,12 @@ function LockedCard({ rank, onUnlock }: { rank: number; onUnlock?: () => void })
   return (
     <button
       onClick={onUnlock}
-      className="relative flex w-40 shrink-0 snap-start flex-col items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-b from-[#334155] to-[#0f172a] p-3 text-center text-white shadow-lg transition active:scale-95"
+      className="relative flex w-44 shrink-0 snap-start flex-col items-center justify-center rounded-3xl border border-dashed border-accent/50 bg-surface p-3 text-center transition active:scale-95"
     >
-      <span className="absolute left-2.5 top-2.5 rounded-full bg-white/90 px-2 py-0.5 text-[0.6875rem] font-black text-[#0f172a]">#{rank}</span>
-      <Icon name="lock" className="mb-2 h-8 w-8 text-white/80" />
+      <span className="absolute left-3 top-3 rounded-full bg-surface-3 px-2 py-0.5 text-[0.6875rem] font-black">#{rank}</span>
+      <Icon name="lock" className="mb-2 h-8 w-8 text-accent" />
       <p className="font-display text-xl uppercase leading-none">Buteur masqué</p>
-      <p className="mt-2 rounded-full bg-white px-3 py-1 text-[0.75rem] font-semibold text-[#0f172a]">Débloquer avec Premium</p>
+      <p className="mt-3 rounded-full bg-accent px-3 py-1 text-[0.75rem] font-bold text-on-accent">Débloquer avec VIP</p>
     </button>
   );
 }
@@ -90,8 +95,8 @@ export function TopScorers({
 
   if (scorers.length === 0) return null;
   return (
-    <section className="mb-6">
-      <h2 className="mb-2 font-display text-3xl leading-none">Top des buteurs</h2>
+    <section className="mb-7">
+      <SectionTitle kicker="⚽ JOUEURS DÉCISIFS" title="Top des buteurs" />
       <ScrollRow className="-mx-4 snap-x snap-mandatory gap-3 px-4 pb-2 sm:mx-0 sm:px-12">
         {scorers.map((s, i) =>
           locked && i >= FREE_SCORERS ? (

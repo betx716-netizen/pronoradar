@@ -2,8 +2,10 @@
 
 import type { AnalysisResult } from "@/lib/schemas";
 import { edge, isValueBet } from "@/lib/value";
-import { OddsButton } from "./OddsButton";
+import { AddToCoupon } from "./AddToCoupon";
 import { ScrollRow } from "./ScrollRow";
+import { SectionTitle } from "./SectionTitle";
+import { TeamLogo } from "./TeamLogo";
 
 /** Bandeau défilant des meilleurs paris du moment : value bets d'abord, puis les plus probables à cote intéressante. */
 export function TopPicks({ results, onOpen }: { results: AnalysisResult[]; onOpen: (r: AnalysisResult) => void }) {
@@ -21,34 +23,47 @@ export function TopPicks({ results, onOpen }: { results: AnalysisResult[]; onOpe
   if (items.length === 0) return null;
 
   return (
-    <section className="mb-6">
-      <div className="mb-2 flex items-baseline justify-between">
-        <h2 className="text-sm font-bold uppercase tracking-wide">🔥 Les meilleurs paris du moment</h2>
-        <span className="text-xs text-muted">Touchez un match pour voir l&apos;analyse</span>
-      </div>
+    <section className="mb-7">
+      <SectionTitle kicker="🔥 SÉLECTION DE L'IA" title="Meilleurs paris du moment" hint="Touche un match pour l'analyse" />
       <ScrollRow className="-mx-4 snap-x snap-mandatory gap-3 px-4 pb-2 sm:mx-0 sm:px-12">
         {items.map(({ r, p }) => {
-          const match = `${r.analysis.match.home} – ${r.analysis.match.away}`;
+          const m = r.analysis.match;
+          const match = `${m.home} – ${m.away}`;
           const value = isValueBet(p);
+          const pct = Math.round(p.probability);
           return (
             <article
               key={match}
-              className={`fade-in relative w-64 shrink-0 snap-start overflow-hidden rounded-2xl border p-3.5 ${
-                value ? "border-accent/60 bg-gradient-to-br from-accent-soft to-surface" : "border-border bg-surface"
-              }`}
+              className={`fade-in relative w-[17rem] shrink-0 snap-start rounded-3xl border p-4 ${value ? "border-accent/60 bg-gradient-to-br from-accent-soft to-surface" : "border-border bg-surface"}`}
             >
-              {value && (
-                <span className="absolute right-3 top-3 rounded-full bg-accent px-2 py-0.5 text-[0.625rem] font-black text-on-accent">VALUE +{edge(p)!.toFixed(0)} %</span>
-              )}
-              <button onClick={() => onOpen(r)} className="block w-full pr-16 text-left">
-                <p className="truncate text-[0.6875rem] font-semibold uppercase tracking-wide text-muted">{r.analysis.match.competition}</p>
-                <p className="truncate font-semibold">{match}</p>
+              <button onClick={() => onOpen(r)} className="block w-full text-left">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="truncate text-[0.6875rem] font-bold uppercase tracking-wide text-muted">{m.competition}</p>
+                  {value && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[0.625rem] font-black text-on-accent">VALUE +{edge(p)!.toFixed(0)} %</span>}
+                </div>
+                <div className="mt-3 flex items-center gap-3">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    {[m.home, m.away].map((t) => (
+                      <p key={t} className="flex items-center gap-2 truncate text-sm font-bold">
+                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/95">
+                          <TeamLogo name={t} sport={m.sport} size={18} />
+                        </span>
+                        <span className="truncate">{t}</span>
+                      </p>
+                    ))}
+                  </div>
+                  <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(var(--accent) 0 ${pct}%, var(--surface-3) 0)` }}>
+                    <span className="grid h-11 w-11 place-items-center rounded-full bg-surface text-xs font-extrabold">{pct} %</span>
+                  </div>
+                </div>
               </button>
-              <p className="mt-2 truncate text-sm">{p.selection}</p>
-              <div className="mt-1 mb-3 h-1.5 overflow-hidden rounded-full bg-surface-3">
-                <div className="h-full bg-accent" style={{ width: `${p.probability}%` }} />
+              <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl bg-surface-2 px-3 py-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold">{p.selection}</p>
+                  <p className="text-xs text-muted">Cote {p.odds.toFixed(2)}</p>
+                </div>
+                <AddToCoupon leg={{ match, competition: m.competition, date: m.date ?? null, pick: p }} />
               </div>
-              <OddsButton leg={{ match, competition: r.analysis.match.competition, date: r.analysis.match.date, pick: p }} label={`${p.probability.toFixed(0)} % de chances`} />
             </article>
           );
         })}

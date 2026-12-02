@@ -10,7 +10,7 @@ import { TeamLogo } from "./TeamLogo";
 const CATS = ["buteur", "buteur_ou_passeur", "passeur", "premier_but"];
 
 // La justification d'un pari joueur commence par « Équipe · 9 b · 6 pd · raison » (consigne donnée à l'IA).
-function parse(p: MarketPick) {
+export function parsePlayer(p: MarketPick) {
   const m = p.reasoning.match(/^\s*([^·]{2,40}?)\s*·\s*(?:(\d+)\s*b\s*·\s*(\d+)\s*pd\s*·?)?\s*([\s\S]*)$/);
   return m ? { team: m[1].trim(), goals: m[2] ?? null, assists: m[3] ?? null, why: m[4].trim() } : { team: null, goals: null, assists: null, why: p.reasoning };
 }
@@ -18,7 +18,7 @@ const playerName = (p: MarketPick) => p.selection.replace(/\s+(buteur|passeur|ma
 
 /** Onglet Joueurs : buteurs et passeurs probables, rangés par équipe, avec buts et passes de la saison. */
 export function PlayersPanel({ picks, home, away, sport, toLeg }: { picks: MarketPick[]; home: string; away: string; sport: string; toLeg: (p: MarketPick) => CouponLeg }) {
-  const list = picks.filter((p) => CATS.includes(p.category)).map((p) => ({ p, ...parse(p) }));
+  const list = picks.filter((p) => CATS.includes(p.category)).map((p) => ({ p, ...parsePlayer(p) }));
   const side = (t: string | null) => (t && sameTeam(t, home) ? "home" : t && sameTeam(t, away) ? "away" : null);
   const groups: [string, typeof list][] = [
     [home, list.filter((x) => side(x.team) === "home")],
