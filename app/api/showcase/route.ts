@@ -3,7 +3,7 @@ import { loadRecord } from "@/lib/record";
 import { db, supabaseConfigured } from "@/lib/supabase";
 
 export const runtime = "nodejs";
-export const revalidate = 600;
+export const dynamic = "force-dynamic";
 
 // Chiffres réels de l'accueil : sélections de l'IA vérifiées (7 derniers jours), dernières réussites,
 // et nombre de comptes (montré seulement à partir de 100 : en dessous, on n'affiche rien plutôt qu'un faux chiffre).
@@ -37,5 +37,5 @@ export async function GET() {
     matches,
     week: { won, settled: recent.length },
     wins: legs.filter((l) => l.state === "won").slice(0, 3),
-  });
+  }, { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } });
 }
