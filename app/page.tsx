@@ -298,6 +298,23 @@ function App() {
       .catch(() => setMe(null));
   }, [session.ready, session.email, accountKey]);
   const premium = me?.premium ?? false;
+  // Retour de la page de paiement SasPay (?paiement=accepted|pending|refused) : message clair, puis statut rechargé.
+  const [payNotice, setPayNotice] = useState<string | null>(null);
+  useEffect(() => {
+    const st = new URLSearchParams(window.location.search).get("paiement");
+    if (!st) return;
+    setPayNotice(
+      st === "accepted"
+        ? "✅ Paiement reçu : ton VIP est activé. Bonne analyse !"
+        : st === "refused"
+          ? "❌ Le paiement n'a pas abouti. Tu n'as pas été débité, tu peux réessayer."
+          : "⏳ Paiement en cours de confirmation : ton VIP s'activera tout seul dans quelques instants.",
+    );
+    window.history.replaceState(null, "", window.location.pathname);
+    const t = setInterval(() => setAccountKey((k) => k + 1), 8000);
+    setTimeout(() => clearInterval(t), 60000);
+    return () => clearInterval(t);
+  }, []);
   // Fin du parcours d'arrivée : le nouvel inscrit voit tout de suite l'offre VIP (une seule fois).
   useEffect(() => {
     if (!me) return;
@@ -937,6 +954,11 @@ function App() {
           </div>
         )}
 
+        {payNotice && (
+          <button onClick={() => setPayNotice(null)} className="mb-4 block w-full rounded-2xl border border-accent bg-accent-soft p-4 text-left font-semibold">
+            {payNotice}
+          </button>
+        )}
         {error && (
           <p
             className="mb-4 rounded-2xl border border-danger/40 bg-surface p-4 text-danger"
