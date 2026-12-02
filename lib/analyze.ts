@@ -1,3 +1,4 @@
+import { inRoster, teamRoster } from "./roster";
 import { ApiFootballError, apiFootballRemaining, fetchInsight, hasApiFootball, type ApiFootballInsight } from "./apifootball";
 import { computeConsensus } from "./consensus";
 import { apiSources } from "./apiSources";
@@ -55,6 +56,7 @@ const STRUCTURE_SYSTEM = `Tu convertis un dossier d'analyse sportive en JSON. Re
 - Dans "lineups", recopie les compositions du dossier avec leur statut (officielle ou probable) et leur source. Mets null si le dossier n'en cite aucune publiée par une source, ou au tennis : n'en reconstitue jamais une toi-même. Le nombre de joueurs par ligne doit correspondre au système (4-3-3 : 4, 3, 3). Chaque joueur au format « numéro nom ». Dans "kit", les couleurs du maillot en hexadécimal (null si inconnues).
 - Dans "recent_home", "recent_away" et "h2h_games", recopie les derniers matchs et confrontations listés dans le dossier (score au format domicile-extérieur, ex. "2-1") ; laisse vide ce que le dossier ne donne pas.
 - Ne recopie aucun nom d'entraîneur, de joueur ou de blessure que le dossier ne rattache pas à une source récente.
+- Ne cite JAMAIS un joueur de mémoire : un joueur n'apparaît dans un pari que si une source du dossier datée de moins de 30 jours le place dans l'effectif actuel du club (les transferts changent les effectifs chaque saison).
 - Pour chaque pari sur un joueur (buteur, passeur, buteur ou passeur, premier buteur), commence la justification EXACTEMENT par « Équipe · X b · Y pd · » (son club, ses buts et passes décisives toutes compétitions cette saison, d'après le dossier), puis la raison. Exemple : « Arsenal · 9 b · 6 pd · en forme, tireur de penalty ». Si le dossier ne donne pas ses chiffres, commence seulement par « Équipe · ».
 - Rédige tous les textes en français.`;
 
@@ -264,6 +266,17 @@ async function analyzeWithGemini(
   analysis.match.home = req.home;
   analysis.match.away = req.away;
   if (req.sport === "hockey" || req.sport === "basketball") analysis.lineups = null;
+  // Joueurs cités de mémoire mais partis du club : on ne garde que ceux de l'effectif officiel actuel (ESPN).
+  if (!offline && req.competition) {
+    const [rh, ra] = await Promise.all([teamRoster(req.sport, req.competition, req.home), teamRoster(req.sport, req.competition, req.away)]);
+    if (rh && ra) {
+      const PLAYER = ["buteur", "passeur", "buteur_ou_passeur", "points_joueur"];
+      const before = analysis.markets.length;
+      analysis.markets = analysis.markets.filter((m) => !PLAYER.includes(m.category) || inRoster(m.selection, [rh, ra]));
+      const dropped = before - analysis.markets.length;
+      if (dropped) onProgress(`${dropped} pari(s) joueur écarté(s) : joueur absent de l'effectif actuel`);
+    }
+  }
   if (offline) {
     // Sans recherche web, rien de daté ni de nominatif : pas de compositions, d'absences ni de paris sur un joueur,
     // et jamais une confiance élevée.
