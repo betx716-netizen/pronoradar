@@ -29,6 +29,7 @@ type Showcase = {
   accounts: number | null;
   week: { won: number; settled: number };
   wins: { match: string; competition: string; selection: string; score: string | null }[];
+  matches?: { home: string; away: string; competition: string; time: string | null; sport: string }[];
 };
 
 const STEPS = 6;
@@ -71,6 +72,11 @@ export function Onboarding() {
     setQuery("");
   };
   const rate = show && show.week.settled >= 5 ? Math.round((show.week.won / show.week.settled) * 100) : null;
+  // Le vrai match du jour montré à l'avant-dernière étape : celui d'une équipe favorite, sinon d'un championnat choisi, sinon le premier.
+  const low = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const plays = (t: string, m: { home: string; away: string }) => [m.home, m.away].some((x) => low(x).includes(low(t)) || low(t).includes(low(x)));
+  const list = show?.matches ?? [];
+  const real = list.find((m) => teams.some((t) => plays(t, m))) ?? list.find((m) => leagues.some((l) => low(m.competition).includes(low(l)))) ?? list[0] ?? null;
   const mainTeam = teams[0] ?? "ton équipe";
 
   // Le bouton du bas est rendu hors de l'écran animé (une animation à transform casserait le « fixed »).
@@ -307,14 +313,51 @@ export function Onboarding() {
                   L&apos;IA travaille <span className="text-accent">déjà</span> pour toi
                 </>,
               )}
-              <p className="mt-2 text-muted">Analyse en cours sur le prochain match de {SHORT[mainTeam] ?? mainTeam}…</p>
+              <p className="mt-2 text-muted">
+                {real ? (
+                  <>
+                    Analyse en cours sur{" "}
+                    <b className="text-text">
+                      {real.home} – {real.away}
+                    </b>
+                    …
+                  </>
+                ) : (
+                  <>Analyse en cours sur le prochain match de {SHORT[mainTeam] ?? mainTeam}…</>
+                )}
+              </p>
               <div className="mt-5 rounded-3xl border border-border bg-gradient-to-br from-accent-soft to-surface p-5 text-center">
+                {real && (
+                  <p className="mb-2 text-xs font-semibold text-muted">
+                    {real.competition}
+                    {real.time ? ` · aujourd'hui ${real.time}` : " · aujourd'hui"}
+                  </p>
+                )}
                 <div className="flex items-center justify-between">
-                  <span className="grid h-14 w-14 place-items-center rounded-full bg-surface">{teams[0] ? <TeamLogo name={teams[0]} size={40} /> : "⚽"}</span>
+                  {real ? (
+                    <span className="flex w-20 flex-col items-center gap-1 text-xs font-bold">
+                      <span className="grid h-14 w-14 place-items-center rounded-full bg-surface">
+                        <TeamLogo name={real.home} sport={real.sport} size={40} />
+                      </span>
+                      <span className="line-clamp-2">{real.home}</span>
+                    </span>
+                  ) : (
+                    <span className="grid h-14 w-14 place-items-center rounded-full bg-surface">{teams[0] ? <TeamLogo name={teams[0]} size={40} /> : "⚽"}</span>
+                  )}
                   <span className="select-none font-display text-4xl font-extrabold blur-md">2-1</span>
-                  <span className="grid h-14 w-14 place-items-center rounded-full bg-surface text-2xl">?</span>
+                  {real ? (
+                    <span className="flex w-20 flex-col items-center gap-1 text-xs font-bold">
+                      <span className="grid h-14 w-14 place-items-center rounded-full bg-surface">
+                        <TeamLogo name={real.away} sport={real.sport} size={40} />
+                      </span>
+                      <span className="line-clamp-2">{real.away}</span>
+                    </span>
+                  ) : (
+                    <span className="grid h-14 w-14 place-items-center rounded-full bg-surface text-2xl">?</span>
+                  )}
                 </div>
-                <span className="mt-3 inline-block select-none rounded-full border border-accent px-3 py-1 text-xs font-extrabold text-accent blur-[5px]">VICTOIRE {mainTeam.toUpperCase()}</span>
+                {/* Pronostic volontairement masqué : rien de réel n'est envoyé avant le déblocage. */}
+                <span className="mt-3 inline-block select-none rounded-full border border-accent px-3 py-1 text-xs font-extrabold text-accent blur-[5px]">VICTOIRE ÉQUIPE</span>
                 <div className="mx-auto mt-4 grid h-16 w-16 place-items-center rounded-full" style={{ background: "conic-gradient(var(--accent) 0 72%, var(--border) 0)" }}>
                   <span className="grid h-12 w-12 select-none place-items-center rounded-full bg-surface text-sm font-extrabold blur-[3px]">72 %</span>
                 </div>

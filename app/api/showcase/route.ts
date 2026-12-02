@@ -1,3 +1,4 @@
+import { readDay } from "@/lib/daily";
 import { loadRecord } from "@/lib/record";
 import { db, supabaseConfigured } from "@/lib/supabase";
 
@@ -25,8 +26,15 @@ export async function GET() {
     const { count } = await db().from("profiles").select("id", { count: "exact", head: true });
     if ((count ?? 0) >= 100) accounts = count ?? null;
   }
+  // Vrais matchs du jour (affiche seulement : équipes, compétition, heure ; jamais le pronostic).
+  const day = await readDay().catch(() => null);
+  const matches = (day?.matches ?? [])
+    .sort((a, b) => a.position - b.position)
+    .slice(0, 30)
+    .map((m) => ({ home: m.fixture.home, away: m.fixture.away, competition: m.fixture.competition, time: m.fixture.time ?? null, sport: m.fixture.sport }));
   return Response.json({
     accounts,
+    matches,
     week: { won, settled: recent.length },
     wins: legs.filter((l) => l.state === "won").slice(0, 3),
   });
