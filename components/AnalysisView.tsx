@@ -18,7 +18,7 @@ import type {
 import { MarketsPanel } from "./MarketsPanel";
 import { PlayersPanel } from "./PlayersPanel";
 import { AddToCoupon } from "./AddToCoupon";
-import type { CouponLeg } from "@/lib/coupon";
+import { CATEGORY_LABELS, type CouponLeg } from "@/lib/coupon";
 import type { MarketPick } from "@/lib/schemas";
 import { useEffect, useState } from "react";
 import { Pitch } from "./Pitch";
@@ -296,6 +296,12 @@ export function AnalysisView({ result }: { result: AnalysisResult }) {
   // Pronostic principal et indice de confiance (probabilité de l'issue retenue par l'IA).
   const mainPct = Math.round(aiDist[ai.predicted_outcome] ?? Math.max(...Object.values(aiDist)));
   const mainLabel = ai.predicted_outcome === "draw" ? "MATCH NUL" : `VICTOIRE ${name(ai.predicted_outcome).toUpperCase()}`;
+  // Paris à fort pourcentage (60 % et plus), un par marché, du plus probable au moins probable.
+  const strong = picks
+    .filter((p) => p.probability >= 60 && p.odds >= 1.12)
+    .sort((a, b) => b.probability - a.probability)
+    .filter((p, i, all) => all.findIndex((q) => q.category === p.category) === i)
+    .slice(0, 6);
   // Pari le plus sûr : le plus probable parmi les paris réglés au score final (80 % de réussite au bilan public).
   const safe = picks.filter((p) => ["resultat", "double_chance", "buts", "les_deux_marquent", "buts_equipe", "handicap", "rembourse"].includes(p.category)).sort((a, b) => b.probability - a.probability)[0];
   const confLabel = mainPct >= 70 ? "Élevée" : mainPct >= 55 ? "Bonne" : mainPct >= 45 ? "Prudente" : "Faible";
@@ -444,37 +450,38 @@ export function AnalysisView({ result }: { result: AnalysisResult }) {
 
       {tab === "resume" && (
         <div className="fade-in space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl border-l-4 border-home bg-surface p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                Les pronostiqueurs
-              </p>
-              <p className="mt-1 font-display text-2xl leading-none">
-                {consensus.pick ? name(consensus.pick) : "—"}
-              </p>
-              <p className="mt-1 text-xs text-muted">
-                {consensus.pick
-                  ? `${consensus.agreement.toFixed(0)} % des votes · ${plural(totalSources, "source")}`
-                  : "Pas assez de pronostics"}
-              </p>
-              <span
-                className={`mt-2 inline-block rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${LEVEL_STYLES[consensus.level]}`}
-              >
-                Consensus {consensus.level}
-              </span>
-            </div>
-            <div className="rounded-2xl border-l-4 border-accent bg-surface p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                {calc ? "Le calcul" : "L'IA"}
-              </p>
-              <p className="mt-1 font-display text-2xl leading-none">
-                {name(ai.predicted_outcome)}
-              </p>
-              <p className="mt-1 text-xs text-muted">
-                Confiance {ai.confidence}
-              </p>
-            </div>
-          </div>
+          {strong.length > 0 && (
+            <section className="rounded-3xl border border-border bg-surface p-4">
+              <div className="mb-3 flex items-end justify-between">
+                <div>
+                  <p className="text-[0.6875rem] font-extrabold tracking-[0.2em] text-accent">🔥 FORTS POURCENTAGES</p>
+                  <h3 className="font-display text-2xl leading-none">Les paris les plus probables</h3>
+                </div>
+                <button onClick={() => setTab("marches")} className="text-xs font-semibold text-muted underline">
+                  Tout voir
+                </button>
+              </div>
+              <ul className="space-y-2">
+                {strong.map((p) => {
+                  const pc = Math.round(p.probability);
+                  return (
+                    <li key={p.category + p.selection} className="flex items-center gap-3 rounded-2xl bg-surface-2 p-2.5">
+                      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(var(--accent) 0 ${pc}%, var(--surface-3) 0)` }}>
+                        <span className="grid h-8 w-8 place-items-center rounded-full bg-surface-2 text-[0.6875rem] font-extrabold">{pc}%</span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-bold">{p.selection}</p>
+                        <p className="text-xs text-muted">
+                          {CATEGORY_LABELS[p.category]} · cote {p.odds.toFixed(2)}
+                        </p>
+                      </div>
+                      <AddToCoupon leg={toLeg(p)} />
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
 
           <Card title={calc ? "Synthèse" : "L'avis de l'IA"}>
             <p className="leading-relaxed">{ai.summary}</p>
@@ -584,6 +591,11 @@ export function AnalysisView({ result }: { result: AnalysisResult }) {
             </Card>
           )}
 
+          <details className="group rounded-2xl border border-border bg-surface">
+            <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-muted">
+              Détails : cotes, modèles et tendances des pronostiqueurs <span className="float-right group-open:rotate-180">▾</span>
+            </summary>
+            <div className="space-y-4 p-3 pt-0">
           <Card title="Comparaison des probabilités">
             <ProbBar
               label="Bookmakers"
@@ -630,6 +642,8 @@ export function AnalysisView({ result }: { result: AnalysisResult }) {
               </ul>
             </Card>
           )}
+            </div>
+          </details>
         </div>
       )}
 
@@ -765,8 +779,6 @@ export function AnalysisView({ result }: { result: AnalysisResult }) {
 
       <p className="text-xs text-muted">
         Analyse du {new Date(result.createdAt).toLocaleString("fr-FR")}
-        {usage.geminiRequests > 0 &&
-          ` · ${usage.geminiRequests} requêtes IA · ${usage.webSearches} recherches web`}
         . Aide à la réflexion, pas une garantie : aucun pronostic n&apos;est
         sûr. Pariez de façon responsable.
       </p>
