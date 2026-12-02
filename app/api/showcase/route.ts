@@ -1,5 +1,5 @@
 import { readDay } from "@/lib/daily";
-import { loadRecord } from "@/lib/record";
+import { loadAnalysisRecord } from "@/lib/analysisRecord";
 import { db, supabaseConfigured } from "@/lib/supabase";
 
 export const runtime = "nodejs";
@@ -8,19 +8,11 @@ export const dynamic = "force-dynamic";
 // Chiffres réels de l'accueil : sélections de l'IA vérifiées (7 derniers jours), dernières réussites,
 // et nombre de comptes (montré seulement à partir de 100 : en dessous, on n'affiche rien plutôt qu'un faux chiffre).
 export async function GET() {
-  const records = await loadRecord(10).catch(() => []);
-  const seen = new Set<string>();
-  const legs: { day: string; match: string; competition: string; selection: string; state: string; score: string | null }[] = [];
-  for (const r of records.sort((a, b) => b.day.localeCompare(a.day)))
-    for (const l of r.legs) {
-      const k = `${l.match}|${l.selection}`;
-      if (seen.has(k)) continue;
-      seen.add(k);
-      legs.push({ day: r.day, match: l.match, competition: l.competition, selection: l.selection, state: String(l.state), score: l.score });
-    }
+  // Vrais résultats des analyses (7 derniers jours) : pronostic principal juste ou non.
+  const rows = await loadAnalysisRecord(10).catch(() => []);
   const week = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
-  const recent = legs.filter((l) => l.day >= week && (l.state === "won" || l.state === "lost"));
-  const won = recent.filter((l) => l.state === "won").length;
+  const recent = rows.filter((r) => r.day >= week && r.status === "settled");
+  const won = recent.filter((r) => r.outcome_ok).length;
   let accounts: number | null = null;
   if (supabaseConfigured()) {
     const { count } = await db().from("profiles").select("id", { count: "exact", head: true });
@@ -36,6 +28,10 @@ export async function GET() {
     accounts,
     matches,
     week: { won, settled: recent.length },
-    wins: legs.filter((l) => l.state === "won").slice(0, 3),
+    wins: rows
+      .filter((r) => r.status === "settled" && r.outcome_ok)
+      .sort((a, b) => Number(b.score_ok) - Number(a.score_ok) || b.day.localeCompare(a.day))
+      .slice(0, 3)
+      .map((r) => ({ match: r.match, competition: r.competition, selection: r.score_ok ? `${r.predicted} · score exact trouvé` : r.predicted, score: r.final_score })),
   }, { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } });
 }

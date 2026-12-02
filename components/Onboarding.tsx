@@ -167,7 +167,7 @@ export function Onboarding() {
               )}
               {show && show.wins.length > 0 && (
                 <div className="mt-6">
-                  <p className="mb-2 text-sm font-semibold text-muted">Dernières sélections de l&apos;IA validées :</p>
+                  <p className="mb-2 text-sm font-semibold text-muted">Derniers pronostics justes de l&apos;IA :</p>
                   <div className="space-y-2">
                     {show.wins.map((w) => (
                       <div key={w.match + w.selection} className="rounded-2xl border border-border bg-surface p-3.5">
@@ -185,7 +185,7 @@ export function Onboarding() {
               )}
               {rate !== null && (
                 <div className="mt-3 flex items-center justify-between rounded-2xl border border-border bg-surface p-3.5">
-                  <span className="text-sm text-muted">Sélections justes sur 7 jours</span>
+                  <span className="text-sm text-muted">Pronostics justes sur 7 jours</span>
                   <b className="text-xl text-accent">{rate} %</b>
                 </div>
               )}

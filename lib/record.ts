@@ -26,7 +26,7 @@ export function couponStatus(states: LegState[]): RecordStatus {
 const OTHER_SPORTS: Record<string, string> = { NHL: "hockey/nhl", "Coupe du Roi": "esp.copa_del_rey" };
 
 // Scores d'un championnat pour un jour, gardés pendant le calcul (plusieurs sélections partagent un match).
-function scoresLoader() {
+export function scoresLoader() {
   const cache = new Map<string, Promise<LiveMatch[]>>();
   return (competition: string, day: string) => {
     const slug = OTHER_SPORTS[competition] ?? SLUGS[competition];
