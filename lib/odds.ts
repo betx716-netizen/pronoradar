@@ -25,7 +25,7 @@ export const hasOddsApi = () => Boolean(readKey("ODDS_API_KEY"));
 
 export class OddsApiError extends Error {}
 
-async function get<T>(path: string, params: Record<string, string>) {
+export async function get<T>(path: string, params: Record<string, string>) {
   const url = new URL(BASE + path);
   url.searchParams.set("apiKey", readKey("ODDS_API_KEY"));
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
@@ -116,7 +116,8 @@ async function oddsForSport(sportKey: string, competition: string, sport: Sport)
   });
   const fixtures: Fixture[] = data.map((e) => {
     const { date, time } = parisDateTime(e.commence_time);
-    const odds = summarize(e);
+    const s = summarize(e);
+    const odds = s ? { ...s, eventId: e.id, sportKey: e.sport_key } : null;
     return {
       home: e.home_team,
       away: e.away_team,

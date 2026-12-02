@@ -212,6 +212,9 @@ export const OddsSummarySchema = z.object({
     .nullable(),
   // Ligne de buts (ou de jeux au tennis) la plus proposée, avec les cotes moyennes plus / moins.
   totals: z.object({ point: z.number(), over: z.number(), under: z.number() }).nullable().optional(),
+  // Identifiants The Odds API du match : servent à aller chercher les autres marchés (lignes de buts, les deux marquent…).
+  eventId: z.string().nullable().optional(),
+  sportKey: z.string().nullable().optional(),
 });
 export type OddsSummary = z.infer<typeof OddsSummarySchema>;
 

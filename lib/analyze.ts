@@ -1,4 +1,6 @@
 import { inRoster, teamRoster } from "./roster";
+import { applyExtraOdds, fetchExtraOdds } from "./oddsExtra";
+import { sameTeam as sameTeamName } from "./settle";
 import { ApiFootballError, apiFootballRemaining, fetchInsight, hasApiFootball, type ApiFootballInsight } from "./apifootball";
 import { computeConsensus } from "./consensus";
 import { apiSources } from "./apiSources";
@@ -298,7 +300,7 @@ async function analyzeWithGemini(
     createdAt: new Date().toISOString(),
     mode: req.mode,
     engine: "ia",
-    picks: buildPicks(analysis, req.odds, "ia"),
+    picks: applyExtraOdds(buildPicks(analysis, req.odds, "ia"), await fetchExtraOdds(req.odds), req.home, req.away, sameTeamName),
     notice,
     offline,
   };

@@ -18,6 +18,7 @@ import type {
 import { MarketsPanel } from "./MarketsPanel";
 import { PlayersPanel } from "./PlayersPanel";
 import { advicePick } from "@/lib/advice";
+import type { Calibration } from "@/lib/families";
 import { AddToCoupon } from "./AddToCoupon";
 import { CATEGORY_LABELS, type CouponLeg } from "@/lib/coupon";
 import type { MarketPick } from "@/lib/schemas";
@@ -211,6 +212,17 @@ type Tab = "resume" | "compos" | "marches" | "joueurs" | "scenarios" | "sources"
 const PLAYER_CATS = ["buteur", "buteur_ou_passeur", "passeur", "premier_but"] as const;
 const SCENARIO_CATS = ["score_exact", "mi_temps_fin", "resultat_buts", "resultat_btts", "ecart"] as const;
 
+// Taux de réussite réels (chargés une fois par visite).
+let calPromise: Promise<Calibration | null> | null = null;
+function useCalibration() {
+  const [cal, setCal] = useState<Calibration | null>(null);
+  useEffect(() => {
+    calPromise ??= fetch("/api/calibration").then((r) => r.json()).catch(() => null);
+    calPromise.then(setCal);
+  }, []);
+  return cal;
+}
+
 export function AnalysisView({ result }: { result: AnalysisResult }) {
   const { analysis, consensus, usage, consultedPages } = result;
   const { match, ai_analysis: ai, context } = analysis;
@@ -299,7 +311,8 @@ export function AnalysisView({ result }: { result: AnalysisResult }) {
   const mainLabel = ai.predicted_outcome === "draw" ? "MATCH NUL" : `VICTOIRE ${name(ai.predicted_outcome).toUpperCase()}`;
   // Pari le plus sûr : le plus probable parmi les paris réglés au score final (80 % de réussite au bilan public).
   const safe = picks.filter((p) => ["resultat", "double_chance", "buts", "les_deux_marquent", "buts_equipe", "handicap", "rembourse"].includes(p.category)).sort((a, b) => b.probability - a.probability)[0];
-  const advice = advicePick(picks);
+  const cal = useCalibration();
+  const advice = advicePick(picks, cal);
   const confLabel = mainPct >= 70 ? "Élevée" : mainPct >= 55 ? "Bonne" : mainPct >= 45 ? "Prudente" : "Faible";
 
   const team = (s: "home" | "away") => (

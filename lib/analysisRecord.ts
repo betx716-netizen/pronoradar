@@ -3,6 +3,7 @@
 // Les résultats sont gardés dans la table analysis_record ; rien n'est effacé.
 import type { MarketPick } from "./schemas";
 import { advicePick } from "./advice";
+import { loadCalibration } from "./calibration";
 import { RECORD_START, scoresLoader } from "./record";
 import { findLive, legState } from "./settle";
 import { db, supabaseConfigured } from "./supabase";
@@ -60,6 +61,7 @@ export async function loadAnalysisRecord(days = 45): Promise<AnalysisRow[]> {
   ]);
   const done = new Map(((saved ?? []) as AnalysisRow[]).map((r) => [r.match_id, r]));
   const scores = scoresLoader();
+  const cal = await loadCalibration().catch(() => null);
   const updates: (AnalysisRow & { updated_at: string })[] = [];
   for (const m of (raw ?? []) as Raw[]) {
     const prev = done.get(m.id);
@@ -67,7 +69,7 @@ export async function loadAnalysisRecord(days = 45): Promise<AnalysisRow[]> {
     if ((prev && prev.status !== "pending" && prev.advice_done) || !m.outcome) continue;
     const date = m.date?.slice(0, 10) || m.day;
     const live = findLive(await scores(m.competition, date), m.home, m.away);
-    const advice = advicePick(m.picks)?.pick ?? null;
+    const advice = advicePick(m.picks, cal)?.pick ?? null;
     const safe = (m.picks ?? []).filter((p) => SAFE_CATS.includes(p.category)).sort((a, b) => b.probability - a.probability)[0] ?? null;
     const row: AnalysisRow = {
       match_id: m.id,

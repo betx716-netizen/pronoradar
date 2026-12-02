@@ -1,5 +1,7 @@
 import { readDay } from "@/lib/daily";
+import { after } from "next/server";
 import { loadAnalysisRecord } from "@/lib/analysisRecord";
+import { refreshCalibration } from "@/lib/calibration";
 import { db, supabaseConfigured } from "@/lib/supabase";
 
 export const runtime = "nodejs";
@@ -10,6 +12,8 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   // Vrais résultats des analyses (7 derniers jours) : pronostic principal juste ou non.
   const rows = await loadAnalysisRecord(10).catch(() => []);
+  // Une fois par semaine : recalcul des taux de réussite réels qui guident le pari conseillé.
+  after(() => refreshCalibration().catch(() => null));
   const week = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
   const recent = rows.filter((r) => r.day >= week && r.status === "settled");
   const won = recent.filter((r) => r.outcome_ok).length;
