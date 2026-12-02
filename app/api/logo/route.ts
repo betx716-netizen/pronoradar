@@ -19,6 +19,9 @@ const CITY: Record<string, string> = {
   bucuresti: "bucharest", kyiv: "kiev", sevilla: "seville", torino: "turin", wien: "vienna", bruxelles: "brussels",
   athina: "athens", genova: "genoa", roma: "rome", milano: "milan", koln: "cologne", plzen: "pilsen", brugge: "bruges",
   frankfurt: "frankfurt", porto: "porto", glasgow: "glasgow", zurich: "zurich", praga: "prague",
+  // Noms français ou surnoms courants.
+  barca: "barcelona", barcelone: "barcelona", seville: "sevilla", naples: "napoli", munich: "munich", londres: "london",
+  marseille: "marseille", lisbonne: "lisbon", turin: "turin", florence: "fiorentina", atleti: "atletico",
 };
 const tokens = (n: string) => normalizeName(n).map((t) => CITY[t] ?? t);
 const key = (n: string) => tokens(n).join(" ");
@@ -65,10 +68,25 @@ async function espnLeague(slug: string): Promise<Entry[]> {
   }
 }
 
+// Un championnat qui n'a pas répondu (ESPN lent au démarrage) est redemandé 5 minutes plus tard,
+// au lieu de rester absent de l'annuaire pendant 24 heures.
+const leagueCache = new Map<string, { at: number; entries: Entry[] }>();
 function getDirectory() {
-  if (!directory || Date.now() - builtAt > 86400000) {
+  const stale = ESPN_LEAGUES.some((l) => {
+    const c = leagueCache.get(l);
+    return !c || Date.now() - c.at > (c.entries.length ? 86400000 : 300000);
+  });
+  if (!directory || (stale && Date.now() - builtAt > 60000)) {
     builtAt = Date.now();
-    directory = Promise.all(ESPN_LEAGUES.map(espnLeague)).then((all) => all.flat());
+    directory = Promise.all(
+      ESPN_LEAGUES.map(async (l) => {
+        const c = leagueCache.get(l);
+        if (c && Date.now() - c.at < (c.entries.length ? 86400000 : 300000)) return c.entries;
+        const entries = await espnLeague(l);
+        leagueCache.set(l, { at: Date.now(), entries });
+        return entries;
+      }),
+    ).then((all) => all.flat());
   }
   return directory;
 }
@@ -117,6 +135,6 @@ export async function GET(req: Request) {
   // Un échec n'est gardé qu'une heure, pour retenter vite si une source était momentanément indisponible.
   return Response.json(
     { url, source: espn ? "espn" : url ? "thesportsdb" : null, color: espn?.color ?? null, alternate: espn?.alternate ?? null },
-    { headers: { "Cache-Control": url ? CACHE : "public, s-maxage=3600" } },
+    { headers: { "Cache-Control": url ? CACHE : "public, s-maxage=300" } },
   );
 }

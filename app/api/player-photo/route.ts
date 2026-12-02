@@ -43,5 +43,5 @@ export async function GET(req: Request) {
   if (name.split(/\s+/).length < 2 && name.length < 4) return Response.json({ url: null });
   const cutout = await fromSportsDb(name, sport);
   const url = cutout ?? (await fromWikipedia(name));
-  return Response.json({ url, cutout: Boolean(cutout) }, { headers: { "Cache-Control": url ? CACHE : "public, s-maxage=86400" } });
+  return Response.json({ url, cutout: Boolean(cutout) }, { headers: { "Cache-Control": url ? CACHE : "public, s-maxage=3600" } });
 }

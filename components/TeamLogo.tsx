@@ -29,9 +29,14 @@ function fetchLogo(name: string, sport: string): Promise<string | null> {
           try {
             if (d.url) localStorage.setItem(KEY, JSON.stringify({ ...stored(), [k]: d.url }));
           } catch {}
+          // Échec (serveur encore en train de charger les annuaires) : on pourra redemander plus tard.
+          if (!d.url) setTimeout(() => memory.delete(k), 30_000);
           return d.url;
         })
-        .catch(() => null),
+        .catch(() => {
+          setTimeout(() => memory.delete(k), 30_000);
+          return null;
+        }),
     );
   }
   return memory.get(k)!;
@@ -55,9 +60,16 @@ export function TeamLogo({ name, sport = "football", size = 24 }: { name: string
   useEffect(() => {
     if (sport === "tennis") return;
     let alive = true;
-    fetchLogo(name, sport).then((u) => alive && setUrl(u));
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    fetchLogo(name, sport).then((u) => {
+      if (!alive) return;
+      setUrl(u);
+      // Pas trouvé du premier coup : un second essai 35 secondes plus tard.
+      if (!u) retry = setTimeout(() => fetchLogo(name, sport).then((v) => alive && setUrl(v)), 35_000);
+    });
     return () => {
       alive = false;
+      clearTimeout(retry);
     };
   }, [name, sport]);
 

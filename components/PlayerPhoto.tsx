@@ -29,9 +29,13 @@ export function usePlayerPhoto(name: string, sport = "football") {
             try {
               if (d.url) localStorage.setItem(KEY, JSON.stringify({ ...stored(), [k]: d.url }));
             } catch {}
+            if (!d.url) setTimeout(() => memory.delete(k), 30_000);
             return d.url;
           })
-          .catch(() => null),
+          .catch(() => {
+            setTimeout(() => memory.delete(k), 30_000);
+            return null;
+          }),
       );
     let alive = true;
     memory.get(k)!.then((u) => alive && setUrl(u));
