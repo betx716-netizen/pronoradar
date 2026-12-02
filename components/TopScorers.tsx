@@ -29,22 +29,25 @@ function ScorerCard({ s, rank, onOpen }: { s: Scorer; rank: number; onOpen: () =
   const team = s.team ?? (info.team && (sameTeam(info.team, m.home) ? m.home : sameTeam(info.team, m.away) ? m.away : null));
   const pct = Math.round(s.p.probability);
   return (
-    <article className="relative w-44 shrink-0 snap-start overflow-hidden rounded-3xl border border-border bg-surface p-3.5">
+    <article
+      className="relative w-44 shrink-0 snap-start overflow-hidden rounded-3xl border border-accent/25 p-3.5 text-white"
+      style={{ background: "radial-gradient(120% 80% at 80% 10%, rgba(34,197,94,0.28), transparent 60%), #0d1210" }}
+    >
       <PlayerBackdrop name={s.player} sport={m.sport} className="-right-8 bottom-auto top-0 h-[92%] max-w-none opacity-60" />
       {/* Fondu vers le bas : la photo reste visible derrière le nom sans gêner les chiffres. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] bg-gradient-to-t from-surface via-surface/90 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] bg-gradient-to-t from-[#0d1210] via-[#0d1210]/90 to-transparent" />
       <button onClick={onOpen} className="relative block w-full text-left [text-shadow:0_1px_8px_rgba(0,0,0,0.85)]">
         <div className="flex items-center justify-between">
           <span className="rounded-full bg-accent px-2 py-0.5 text-[0.6875rem] font-black text-on-accent">#{rank}</span>
           <span className="grid h-9 w-9 place-items-center rounded-full bg-white/95">{team ? <TeamLogo name={team} sport={m.sport} size={26} /> : "⚽"}</span>
         </div>
         <p className="mt-3 line-clamp-2 min-h-[2.5rem] font-display text-xl uppercase leading-none">{s.player}</p>
-        <p className="mt-1 truncate text-[0.6875rem] text-muted">{info.goals !== null ? `${info.goals} b · ${info.assists} pd · ` : ""}{m.home} – {m.away}</p>
+        <p className="mt-1 truncate text-[0.6875rem] text-white/60">{info.goals !== null ? `${info.goals} b · ${info.assists} pd · ` : ""}{m.home} – {m.away}</p>
         <div className="mt-2 flex items-end justify-between">
           <span className="font-display text-3xl leading-none text-accent">{pct} %</span>
-          <span className="text-xs text-muted">cote {s.p.odds.toFixed(2)}</span>
+          <span className="text-xs text-white/60">cote {s.p.odds.toFixed(2)}</span>
         </div>
-        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3">
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/15">
           <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
         </div>
       </button>
@@ -62,9 +65,10 @@ function LockedCard({ rank, onUnlock }: { rank: number; onUnlock?: () => void })
   return (
     <button
       onClick={onUnlock}
-      className="relative flex w-44 shrink-0 snap-start flex-col items-center justify-center rounded-3xl border border-dashed border-accent/50 bg-surface p-3 text-center transition active:scale-95"
+      className="relative flex w-44 shrink-0 snap-start flex-col items-center justify-center rounded-3xl border border-dashed border-accent/50 p-3 text-center text-white transition active:scale-95"
+      style={{ background: "radial-gradient(120% 80% at 80% 10%, rgba(34,197,94,0.28), transparent 60%), #0d1210" }}
     >
-      <span className="absolute left-3 top-3 rounded-full bg-surface-3 px-2 py-0.5 text-[0.6875rem] font-black">#{rank}</span>
+      <span className="absolute left-3 top-3 rounded-full bg-white/15 px-2 py-0.5 text-[0.6875rem] font-black">#{rank}</span>
       <Icon name="lock" className="mb-2 h-8 w-8 text-accent" />
       <p className="font-display text-xl uppercase leading-none">Buteur masqué</p>
       <p className="mt-3 rounded-full bg-accent px-3 py-1 text-[0.75rem] font-bold text-on-accent">Débloquer avec VIP</p>

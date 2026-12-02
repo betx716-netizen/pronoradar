@@ -53,7 +53,7 @@ export function PlayerBackdrop({ name, sport, className = "", side = "right" }: 
       alt=""
       aria-hidden
       loading="lazy"
-      className={`pointer-events-none absolute bottom-0 h-full w-auto max-w-[55%] object-contain object-bottom opacity-90 ${
+      className={`pointer-events-none absolute bottom-0 h-full w-auto max-w-[55%] object-contain object-bottom opacity-90 grayscale contrast-125 ${
         side === "left" ? "left-0 [mask-image:linear-gradient(to_right,black_45%,transparent)]" : "right-0 [mask-image:linear-gradient(to_left,black_55%,transparent)]"
       } ${className}`}
     />
