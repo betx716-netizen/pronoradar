@@ -2,6 +2,7 @@
 // si le pronostic principal (1-N-2) était juste, si le score exact était trouvé, et si le pari le plus sûr est passé.
 // Les résultats sont gardés dans la table analysis_record ; rien n'est effacé.
 import type { MarketPick } from "./schemas";
+import { advicePick } from "./advice";
 import { RECORD_START, scoresLoader } from "./record";
 import { findLive, legState } from "./settle";
 import { db, supabaseConfigured } from "./supabase";
@@ -19,6 +20,10 @@ export type AnalysisRow = {
   score_ok: boolean | null;
   safe_state: string | null;
   status: "pending" | "settled" | "unverifiable";
+  advice_pick?: string | null;
+  advice_odds?: number | null;
+  advice_state?: string | null;
+  advice_done?: boolean;
 };
 
 // Paris « sûrs » réglables avec le seul score final.
@@ -58,9 +63,11 @@ export async function loadAnalysisRecord(days = 45): Promise<AnalysisRow[]> {
   const updates: (AnalysisRow & { updated_at: string })[] = [];
   for (const m of (raw ?? []) as Raw[]) {
     const prev = done.get(m.id);
-    if ((prev && prev.status !== "pending") || !m.outcome) continue;
+    // Déjà tranché (et le pari conseillé déjà réglé) : rien à refaire.
+    if ((prev && prev.status !== "pending" && prev.advice_done) || !m.outcome) continue;
     const date = m.date?.slice(0, 10) || m.day;
     const live = findLive(await scores(m.competition, date), m.home, m.away);
+    const advice = advicePick(m.picks)?.pick ?? null;
     const safe = (m.picks ?? []).filter((p) => SAFE_CATS.includes(p.category)).sort((a, b) => b.probability - a.probability)[0] ?? null;
     const row: AnalysisRow = {
       match_id: m.id,
@@ -75,6 +82,10 @@ export async function loadAnalysisRecord(days = 45): Promise<AnalysisRow[]> {
       score_ok: null,
       safe_state: null,
       status: "pending",
+      advice_pick: advice?.selection ?? null,
+      advice_odds: advice?.odds ?? null,
+      advice_state: null,
+      advice_done: false,
     };
     if (live?.state === "post" && live.homeScore != null && live.awayScore != null) {
       const h = live.homeScore;
@@ -85,11 +96,16 @@ export async function loadAnalysisRecord(days = 45): Promise<AnalysisRow[]> {
       // L'IA donne parfois deux scores (« 1-0 ou 1-1 ») : trouvé si l'un des deux est le bon.
       row.score_ok = m.score ? m.score.split(/\s*(?:ou|\/|,)\s*/i).some((x) => norm(x) === `${h}-${a}`) : null;
       row.safe_state = safe ? legState(safe, m.home, m.away, live) : null;
+      row.advice_state = advice ? legState(advice, m.home, m.away, live) : null;
+      row.advice_done = true;
       row.status = "settled";
     } else {
       // Match introuvable ou jamais terminé 2 jours après : impossible à vérifier.
       const age = Date.now() - new Date(`${date}T23:59:00Z`).getTime();
-      if (age > 2 * 86400000) row.status = "unverifiable";
+      if (age > 2 * 86400000) {
+        row.status = "unverifiable";
+        row.advice_done = true;
+      }
     }
     done.set(m.id, row);
     updates.push({ ...row, updated_at: new Date().toISOString() });
@@ -107,5 +123,10 @@ export function analysisStats(rows: AnalysisRow[]) {
     scoreOk: s.filter((r) => r.score_ok).length,
     safeTotal: safe.length,
     safeOk: safe.filter((r) => r.safe_state === "won").length,
+    adviceTotal: s.filter((r) => r.advice_state === "won" || r.advice_state === "lost").length,
+    adviceOk: s.filter((r) => r.advice_state === "won").length,
+    // Cote moyenne des paris conseillés gagnés : ce qu'ils rapportent vraiment (sans parler d'argent).
+    adviceAvgOdds:
+      Math.round((s.filter((r) => r.advice_state === "won").reduce((t, r) => t + Number(r.advice_odds ?? 0), 0) / Math.max(1, s.filter((r) => r.advice_state === "won").length)) * 100) / 100,
   };
 }

@@ -17,6 +17,7 @@ import type {
 } from "@/lib/schemas";
 import { MarketsPanel } from "./MarketsPanel";
 import { PlayersPanel } from "./PlayersPanel";
+import { advicePick } from "@/lib/advice";
 import { AddToCoupon } from "./AddToCoupon";
 import { CATEGORY_LABELS, type CouponLeg } from "@/lib/coupon";
 import type { MarketPick } from "@/lib/schemas";
@@ -296,14 +297,9 @@ export function AnalysisView({ result }: { result: AnalysisResult }) {
   // Pronostic principal et indice de confiance (probabilité de l'issue retenue par l'IA).
   const mainPct = Math.round(aiDist[ai.predicted_outcome] ?? Math.max(...Object.values(aiDist)));
   const mainLabel = ai.predicted_outcome === "draw" ? "MATCH NUL" : `VICTOIRE ${name(ai.predicted_outcome).toUpperCase()}`;
-  // Paris à fort pourcentage (60 % et plus), un par marché, du plus probable au moins probable.
-  const strong = picks
-    .filter((p) => p.probability >= 60 && p.odds >= 1.12)
-    .sort((a, b) => b.probability - a.probability)
-    .filter((p, i, all) => all.findIndex((q) => q.category === p.category) === i)
-    .slice(0, 6);
   // Pari le plus sûr : le plus probable parmi les paris réglés au score final (80 % de réussite au bilan public).
   const safe = picks.filter((p) => ["resultat", "double_chance", "buts", "les_deux_marquent", "buts_equipe", "handicap", "rembourse"].includes(p.category)).sort((a, b) => b.probability - a.probability)[0];
+  const advice = advicePick(picks);
   const confLabel = mainPct >= 70 ? "Élevée" : mainPct >= 55 ? "Bonne" : mainPct >= 45 ? "Prudente" : "Faible";
 
   const team = (s: "home" | "away") => (
@@ -419,18 +415,54 @@ export function AnalysisView({ result }: { result: AnalysisResult }) {
         </div>
       </header>
 
-      {safe && (
-        <section className="flex items-center gap-3 rounded-3xl border border-accent/60 bg-gradient-to-br from-accent-soft to-surface p-4">
-          <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(var(--accent) 0 ${Math.round(safe.probability)}%, var(--surface-3) 0)` }}>
-            <span className="grid h-11 w-11 place-items-center rounded-full bg-surface text-xs font-extrabold">{Math.round(safe.probability)} %</span>
+      {advice ? (
+        <section className="overflow-hidden rounded-3xl border-2 border-accent bg-gradient-to-br from-accent-soft to-surface p-4 shadow-[0_12px_30px_-14px_var(--accent)]">
+          <p className="text-[0.6875rem] font-extrabold tracking-[0.2em] text-accent">✅ LE PARI CONSEILLÉ PAR PRONORADAR</p>
+          <div className="mt-2 flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-display text-3xl leading-none">{advice.pick.selection}</p>
+              <p className="mt-1.5 text-sm text-muted">
+                Cote <b className="text-text">{advice.pick.odds.toFixed(2)}</b> · {Math.round(advice.pick.probability)} % de chances selon l&apos;analyse
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-[0.625rem] font-bold uppercase text-muted">Cote</p>
+              <p className="font-display text-4xl leading-none text-accent">{advice.pick.odds.toFixed(2)}</p>
+            </div>
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[0.6875rem] font-extrabold tracking-[0.15em] text-accent">🛡️ PARI LE PLUS SÛR</p>
-            <p className="font-bold leading-snug">{safe.selection}</p>
-            <p className="text-xs text-muted">Cote {safe.odds.toFixed(2)} · le pari le plus probable de cette analyse</p>
+          {advice.pick.reasoning && <p className="mt-3 rounded-2xl bg-surface/70 p-3 text-sm leading-relaxed">💡 {advice.pick.reasoning}</p>}
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <p className="text-xs text-muted">Choisi pour son rapport chance × cote, suivi au bilan public.</p>
+            <AddToCoupon leg={toLeg(advice.pick)} />
           </div>
-          <AddToCoupon leg={toLeg(safe)} />
+          {advice.alternatives.length > 0 && (
+            <div className="mt-3 border-t border-border pt-3">
+              <p className="mb-2 text-[0.6875rem] font-bold uppercase tracking-wider text-muted">Autres options solides</p>
+              <ul className="space-y-1.5">
+                {advice.alternatives.map((p) => (
+                  <li key={p.category + p.selection} className="flex items-center justify-between gap-2 text-sm">
+                    <span className="min-w-0 truncate font-semibold">{p.selection}</span>
+                    <span className="flex shrink-0 items-center gap-2">
+                      <span className="text-muted">cote {p.odds.toFixed(2)}</span>
+                      <AddToCoupon leg={toLeg(p)} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
+      ) : (
+        safe && (
+          <section className="flex items-center gap-3 rounded-3xl border border-accent/60 bg-gradient-to-br from-accent-soft to-surface p-4">
+            <div className="min-w-0 flex-1">
+              <p className="text-[0.6875rem] font-extrabold tracking-[0.15em] text-accent">🛡️ PAS DE PARI CONSEILLÉ · LE PLUS SÛR</p>
+              <p className="font-bold leading-snug">{safe.selection}</p>
+              <p className="text-xs text-muted">Cote {safe.odds.toFixed(2)} · aucun pari ne combine assez de chances et une cote intéressante sur ce match.</p>
+            </div>
+            <AddToCoupon leg={toLeg(safe)} />
+          </section>
+        )
       )}
 
       {/* Onglets de l'analyse */}
@@ -450,39 +482,6 @@ export function AnalysisView({ result }: { result: AnalysisResult }) {
 
       {tab === "resume" && (
         <div className="fade-in space-y-4">
-          {strong.length > 0 && (
-            <section className="rounded-3xl border border-border bg-surface p-4">
-              <div className="mb-3 flex items-end justify-between">
-                <div>
-                  <p className="text-[0.6875rem] font-extrabold tracking-[0.2em] text-accent">🔥 FORTS POURCENTAGES</p>
-                  <h3 className="font-display text-2xl leading-none">Les paris les plus probables</h3>
-                </div>
-                <button onClick={() => setTab("marches")} className="text-xs font-semibold text-muted underline">
-                  Tout voir
-                </button>
-              </div>
-              <ul className="space-y-2">
-                {strong.map((p) => {
-                  const pc = Math.round(p.probability);
-                  return (
-                    <li key={p.category + p.selection} className="flex items-center gap-3 rounded-2xl bg-surface-2 p-2.5">
-                      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(var(--accent) 0 ${pc}%, var(--surface-3) 0)` }}>
-                        <span className="grid h-8 w-8 place-items-center rounded-full bg-surface-2 text-[0.6875rem] font-extrabold">{pc}%</span>
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-bold">{p.selection}</p>
-                        <p className="text-xs text-muted">
-                          {CATEGORY_LABELS[p.category]} · cote {p.odds.toFixed(2)}
-                        </p>
-                      </div>
-                      <AddToCoupon leg={toLeg(p)} />
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-
           <Card title={calc ? "Synthèse" : "L'avis de l'IA"}>
             <p className="leading-relaxed">{ai.summary}</p>
             {ai.consensus_comment && (

@@ -30,8 +30,9 @@ export default async function RecordPage() {
         effacé. Bilan tenu depuis le {dayLabel(RECORD_START)}.
       </p>
 
-      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {[
+          ["Pari conseillé gagné", st.adviceOk, st.adviceTotal, `Le pari conseillé de chaque analyse · cote moyenne ${st.adviceAvgOdds.toFixed(2)}`],
           ["Pronostic principal juste", st.outcomeOk, st.settled, "Victoire ou nul annoncé par l'IA"],
           ["Pari le plus sûr gagné", st.safeOk, st.safeTotal, "Le pari le plus probable de chaque analyse"],
           ["Score exact trouvé", st.scoreOk, st.settled, "Le score prédit, au but près"],
@@ -70,7 +71,7 @@ export default async function RecordPage() {
                       <th className="px-3 py-2">Match</th>
                       <th className="px-2 py-2 text-center">Prono</th>
                       <th className="px-2 py-2 text-center">Score</th>
-                      <th className="px-2 py-2 text-center">Sûr</th>
+                      <th className="px-2 py-2 text-center">Conseil</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -83,12 +84,12 @@ export default async function RecordPage() {
                           <p className="text-xs text-muted">
                             {r.predicted}
                             {r.predicted_score ? ` · prédit ${r.predicted_score}` : ""}
-                            {r.safe_pick ? ` · sûr : ${r.safe_pick}` : ""}
+                            {r.advice_pick ? ` · conseil : ${r.advice_pick} (${Number(r.advice_odds).toFixed(2)})` : ""}
                           </p>
                         </td>
                         <td className="px-2 py-2 text-center">{mark(r.outcome_ok)}</td>
                         <td className="px-2 py-2 text-center">{mark(r.score_ok)}</td>
-                        <td className="px-2 py-2 text-center">{mark(r.safe_state === "won" ? true : r.safe_state === "lost" ? false : null)}</td>
+                        <td className="px-2 py-2 text-center">{mark(r.advice_state === "won" ? true : r.advice_state === "lost" ? false : null)}</td>
                       </tr>
                     ))}
                   </tbody>
