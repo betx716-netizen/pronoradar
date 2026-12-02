@@ -17,6 +17,7 @@ import type {
 } from "@/lib/schemas";
 import { MarketsPanel } from "./MarketsPanel";
 import { PlayersPanel } from "./PlayersPanel";
+import { AddToCoupon } from "./AddToCoupon";
 import type { CouponLeg } from "@/lib/coupon";
 import type { MarketPick } from "@/lib/schemas";
 import { useEffect, useState } from "react";
@@ -295,6 +296,8 @@ export function AnalysisView({ result }: { result: AnalysisResult }) {
   // Pronostic principal et indice de confiance (probabilité de l'issue retenue par l'IA).
   const mainPct = Math.round(aiDist[ai.predicted_outcome] ?? Math.max(...Object.values(aiDist)));
   const mainLabel = ai.predicted_outcome === "draw" ? "MATCH NUL" : `VICTOIRE ${name(ai.predicted_outcome).toUpperCase()}`;
+  // Pari le plus sûr : le plus probable parmi les paris réglés au score final (80 % de réussite au bilan public).
+  const safe = picks.filter((p) => ["resultat", "double_chance", "buts", "les_deux_marquent", "buts_equipe", "handicap", "rembourse"].includes(p.category)).sort((a, b) => b.probability - a.probability)[0];
   const confLabel = mainPct >= 70 ? "Élevée" : mainPct >= 55 ? "Bonne" : mainPct >= 45 ? "Prudente" : "Faible";
 
   const team = (s: "home" | "away") => (
@@ -409,6 +412,20 @@ export function AnalysisView({ result }: { result: AnalysisResult }) {
           </div>
         </div>
       </header>
+
+      {safe && (
+        <section className="flex items-center gap-3 rounded-3xl border border-accent/60 bg-gradient-to-br from-accent-soft to-surface p-4">
+          <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(var(--accent) 0 ${Math.round(safe.probability)}%, var(--surface-3) 0)` }}>
+            <span className="grid h-11 w-11 place-items-center rounded-full bg-surface text-xs font-extrabold">{Math.round(safe.probability)} %</span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[0.6875rem] font-extrabold tracking-[0.15em] text-accent">🛡️ PARI LE PLUS SÛR</p>
+            <p className="font-bold leading-snug">{safe.selection}</p>
+            <p className="text-xs text-muted">Cote {safe.odds.toFixed(2)} · le pari le plus probable de cette analyse</p>
+          </div>
+          <AddToCoupon leg={toLeg(safe)} />
+        </section>
+      )}
 
       {/* Onglets de l'analyse */}
       <nav className="scrollbar-none sticky top-0 z-10 -mx-1 flex gap-1 overflow-x-auto rounded-2xl border border-border bg-surface p-1">
