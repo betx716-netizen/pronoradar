@@ -7,6 +7,7 @@ import { signOut } from "@/lib/session";
 import { Icon } from "../Icon";
 import { ThemeToggle } from "../ThemeToggle";
 import { AdminPayments } from "./AdminPayments";
+import { AdminGiftVip } from "./AdminGiftVip";
 import { AdminNotifyTest } from "./AdminNotifyTest";
 import { AdminReset } from "./AdminReset";
 import { ChangePassword } from "./ChangePassword";
@@ -108,6 +109,7 @@ export function AccountView({ email, refreshKey, onUnlock }: { email: string | n
       {me?.admin && <AdminDaily />}
       {me?.admin && <AdminDiagnostic />}
       {me?.admin && <AdminKeys />}
+      {me?.admin && <AdminGiftVip />}
       {me?.admin && <AdminPayments />}
       {me?.admin && <AdminReset />}
       {me?.admin && <AdminNotifyTest />}
