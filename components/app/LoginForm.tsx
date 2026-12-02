@@ -41,7 +41,7 @@ export function LoginForm({ intro, defaultMode = "signup", onDone }: { intro?: s
     try {
       if (mode === "signup") {
         if ((await signUp(phone, password)) === "confirm") {
-          setInfo(`Compte créé. Un email vient d'être envoyé à ${phone.trim()} : saisis le code qu'il contient, ou clique sur son lien (regarde aussi dans les spams).`);
+          setInfo(`Compte créé. Un code à 6 chiffres vient d'être envoyé à ${phone.trim()} : saisis-le ci-dessous (regarde aussi dans les spams).`);
           setAwaiting(true);
           setPassword("");
           setConfirm("");
@@ -70,7 +70,7 @@ export function LoginForm({ intro, defaultMode = "signup", onDone }: { intro?: s
     try {
       await resendConfirmation(phone);
       setError(null);
-      setInfo("Nouvel email de confirmation envoyé (code et lien).");
+      setInfo("Nouveau code envoyé par email.");
       setAwaiting(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -193,7 +193,7 @@ export function LoginForm({ intro, defaultMode = "signup", onDone }: { intro?: s
           className={input}
           required
         />
-        {mode === "signup" && byEmail && <span className="mt-1 block text-[0.8125rem] text-muted">Un lien de confirmation te sera envoyé par email.</span>}
+        {mode === "signup" && byEmail && <span className="mt-1 block text-[0.8125rem] text-muted">Un code de confirmation te sera envoyé par email.</span>}
       </label>
       <label className="block">
         <span className="mb-1 flex items-baseline justify-between text-[0.875rem] font-medium">
@@ -262,7 +262,7 @@ export function LoginForm({ intro, defaultMode = "signup", onDone }: { intro?: s
           )}
           {byEmail && (
             <button type="button" onClick={resend} disabled={busy} className="mt-2 font-semibold underline disabled:opacity-60">
-              Pas reçu ? Renvoyer l'email
+              Pas reçu ? Renvoyer le code
             </button>
           )}
         </div>
