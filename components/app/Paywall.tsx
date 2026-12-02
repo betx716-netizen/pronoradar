@@ -144,6 +144,24 @@ export function Paywall({ signedIn, email, onClose }: { signedIn: boolean; email
             <LoginForm intro="Ton abonnement sera lié à ton compte (numéro ou email) : tu le retrouves sur tous tes appareils." />
           </div>
         ) : (
+          <>
+          {/* Paiement en ligne SasPay : le moyen principal, activation automatique. */}
+          {cinetpay && (
+            <div className="mb-4">
+              <button
+                type="button"
+                onClick={payOnline}
+                disabled={busy}
+                className="w-full rounded-2xl bg-accent py-4 text-[1.0625rem] font-bold text-on-accent shadow-[0_10px_30px_-10px_var(--accent)] disabled:opacity-60"
+              >
+                {busy ? "Ouverture du paiement…" : `🔒 Payer ${fcfa(chosen.price)}`}
+              </button>
+              <p className="mt-2 text-center text-[0.8125rem] text-muted">Wave · Orange Money · MTN · Moov · carte — VIP activé tout de suite</p>
+              {error && <p className="mt-2 text-center text-[0.875rem] text-danger">{error}</p>}
+            </div>
+          )}
+          <details open={!cinetpay} className="group">
+            {cinetpay && <summary className="cursor-pointer py-2 text-center text-sm font-semibold text-muted underline">Ou payer manuellement sur notre numéro</summary>}
           <form onSubmit={submit} className="space-y-4 rounded-2xl bg-surface p-4">
             <div className="flex rounded-full bg-surface-3 p-1 text-[0.9375rem] font-semibold" role="radiogroup" aria-label="Moyen de paiement">
               {MANUAL_PAYMENT.methods.map((m) => (
@@ -196,12 +214,9 @@ export function Paywall({ signedIn, email, onClose }: { signedIn: boolean; email
             <button disabled={busy} className="w-full rounded-full bg-accent py-4 text-[1.0625rem] font-semibold text-white shadow-[0_8px_20px_-8px_var(--accent)] disabled:opacity-60">
               {busy ? "Envoi…" : "J'ai payé, activer mon Premium"}
             </button>
-            {cinetpay && (
-              <button type="button" onClick={payOnline} disabled={busy} className="w-full py-1 text-[0.875rem] font-semibold text-accent">
-                Ou payer en ligne : Wave, Orange Money, MTN, Moov, carte (activation immédiate)
-              </button>
-            )}
           </form>
+          </details>
+          </>
         )}
       </div>
 
