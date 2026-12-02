@@ -277,6 +277,17 @@ async function analyzeWithGemini(
       analysis.markets = analysis.markets.filter((m) => !PLAYER.includes(m.category) || inRoster(m.selection, [rh, ra]));
       const dropped = before - analysis.markets.length;
       if (dropped) onProgress(`${dropped} pari(s) joueur écarté(s) : joueur absent de l'effectif actuel`);
+      // Composition probable : si plus d'un joueur n'est pas dans l'effectif actuel de son club, elle est fausse ;
+      // mieux vaut ne rien montrer (l'officielle s'affichera environ 1 h avant le match).
+      const l = analysis.lineups;
+      if (l && l.home.status !== "officielle") {
+        const wrong = (lu: typeof l.home, roster: string[]) => [lu.goalkeeper, ...lu.lines.flat()].filter((x) => x && !inRoster(x, [roster])).length;
+        const bad = wrong(l.home, rh) + wrong(l.away, ra);
+        if (bad > 1) {
+          analysis.lineups = null;
+          onProgress(`Composition probable écartée : ${bad} joueur(s) absent(s) des effectifs actuels`);
+        }
+      }
     }
   }
   if (offline) {
