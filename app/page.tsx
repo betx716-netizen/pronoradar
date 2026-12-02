@@ -1314,15 +1314,24 @@ function App() {
         )}
       </main>
 
-      {/* Barre du bas : l'onglet actif s'ouvre en pastille (icône + nom), les autres restent en icône seule. */}
+      {/* Barre du bas : un gros rond vert surélevé glisse (animation) jusqu'à l'onglet actif ; les autres restent petits. */}
       <nav
-        className="fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-1 rounded-[1.75rem] border border-border bg-surface/90 p-1.5 shadow-[0_10px_34px_-8px_rgba(0,0,0,0.35)] backdrop-blur-xl lg:hidden"
+        className="fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 h-16 rounded-[1.75rem] border border-border bg-surface/90 shadow-[0_10px_34px_-8px_rgba(0,0,0,0.35)] backdrop-blur-xl lg:hidden"
         role="tablist"
       >
-        {tabs.map((t) => {
-          const active = tab === t.id;
-          // Bouton central « Analyser », plus gros et surélevé.
-          if (t.id === "analyses")
+        {(() => {
+          const i = Math.max(0, tabs.findIndex((t) => t.id === tab));
+          return (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute -top-7 h-16 w-16 rounded-full bg-accent shadow-[0_8px_24px_-4px_var(--accent)] ring-4 ring-bg transition-[left] duration-500 ease-[cubic-bezier(.34,1.56,.64,1)]"
+              style={{ left: `calc(${((i + 0.5) / tabs.length) * 100}% - 2rem)` }}
+            />
+          );
+        })()}
+        <div className="relative flex h-full items-stretch">
+          {tabs.map((t) => {
+            const active = tab === t.id;
             return (
               <button
                 key={t.id}
@@ -1330,30 +1339,23 @@ function App() {
                 aria-selected={active}
                 aria-label={t.label}
                 onClick={() => goTo(t.id)}
-                className="relative -mt-8 flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-full bg-accent text-on-accent shadow-[0_8px_24px_-4px_var(--accent)] ring-4 ring-bg transition active:scale-95"
+                className="relative flex flex-1 flex-col items-center justify-center gap-0.5 active:scale-95"
               >
-                <Icon name={t.icon} />
-                <span className="text-[0.625rem] font-extrabold">Analyser</span>
-                {t.count !== undefined && <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-text px-1 text-[0.625rem] leading-5 text-bg">{t.count > 99 ? "99+" : t.count}</span>}
+                <span className={`flex flex-col items-center transition-all duration-500 ease-[cubic-bezier(.34,1.56,.64,1)] ${active ? "-translate-y-7 text-on-accent" : "text-muted"}`}>
+                  <Icon name={t.icon} className={`transition-all duration-500 ${active ? "h-6 w-6" : "h-5 w-5"}`} />
+                  <span className={`font-semibold transition-all duration-500 ${active ? "text-[0.625rem] font-extrabold" : "text-[0.6875rem]"}`}>{t.label}</span>
+                </span>
+                {t.count !== undefined && (
+                  <span
+                    className={`absolute min-w-4 rounded-full px-1 text-[0.625rem] leading-4 transition-all duration-500 ${active ? "right-[14%] -top-8 bg-text text-bg" : "right-[18%] top-1 bg-accent text-on-accent"}`}
+                  >
+                    {t.count > 99 ? "99+" : t.count}
+                  </span>
+                )}
               </button>
             );
-          return (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={active}
-              aria-label={t.label}
-              onClick={() => goTo(t.id)}
-              className={`relative flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[0.6875rem] font-semibold transition active:scale-95 ${active ? "text-accent" : "text-muted"}`}
-            >
-              <Icon name={t.icon} />
-              {t.label}
-              {t.count !== undefined && (
-                <span className="absolute right-[18%] top-0 min-w-4 rounded-full bg-accent px-1 text-[0.625rem] leading-4 text-on-accent">{t.count > 99 ? "99+" : t.count}</span>
-              )}
-            </button>
-          );
-        })}
+          })}
+        </div>
       </nav>
 
       {selectionBar && (
