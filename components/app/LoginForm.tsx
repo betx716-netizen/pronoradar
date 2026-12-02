@@ -4,7 +4,7 @@ import { useState } from "react";
 import { MANUAL_PAYMENT } from "@/lib/plans";
 import { confirmWithCode, isEmail, resendConfirmation, sendPasswordReset, signIn, signUp } from "@/lib/session";
 
-/** Connexion ou création de compte avec le numéro de téléphone (sans SMS) ou un email (lien de confirmation). */
+/** Connexion ou création de compte avec le numéro de téléphone (sans SMS) ou un email (code de confirmation). */
 export function LoginForm({ intro, defaultMode = "signup", onDone }: { intro?: string; defaultMode?: "signup" | "login"; onDone?: () => void }) {
   const [mode, setMode] = useState<"signup" | "login">(defaultMode);
   const [phone, setPhone] = useState("");
@@ -224,7 +224,7 @@ export function LoginForm({ intro, defaultMode = "signup", onDone }: { intro?: s
           {error}
           {/confirm/i.test(error) && byEmail && (
             <button type="button" onClick={resend} className="ml-1 font-semibold underline">
-              Renvoyer le lien
+              Renvoyer le code
             </button>
           )}
         </p>
