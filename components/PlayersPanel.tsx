@@ -5,6 +5,7 @@ import { CATEGORY_LABELS } from "@/lib/coupon";
 import { sameTeam } from "@/lib/live";
 import type { MarketPick } from "@/lib/schemas";
 import { AddToCoupon } from "./AddToCoupon";
+import { PlayerBackdrop } from "./PlayerPhoto";
 import { TeamLogo } from "./TeamLogo";
 
 const CATS = ["buteur", "buteur_ou_passeur", "passeur", "premier_but"];
@@ -41,8 +42,9 @@ export function PlayersPanel({ picks, home, away, sport, toLeg }: { picks: Marke
                 {[...l]
                   .sort((a, b) => b.p.probability - a.p.probability)
                   .map((x) => (
-                    <li key={x.p.selection}>
-                      <div className="flex items-center gap-3">
+                    <li key={x.p.selection} className="relative -mx-2 overflow-hidden rounded-2xl px-2 py-1.5">
+                      <PlayerBackdrop name={playerName(x.p)} sport={sport} side="left" className="opacity-30" />
+                      <div className="relative flex min-h-12 items-center gap-3 pl-1">
                         <div className="min-w-0 flex-1">
                           <p className={`truncate font-bold ${x.p.probability === best ? "text-accent" : ""}`}>{playerName(x.p)}</p>
                           <p className="text-xs text-muted">
@@ -54,10 +56,10 @@ export function PlayersPanel({ picks, home, away, sport, toLeg }: { picks: Marke
                         <span className="font-display text-2xl tabular-nums">{Math.round(x.p.probability)} %</span>
                         <AddToCoupon leg={toLeg(x.p)} />
                       </div>
-                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3">
+                      <div className="relative mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3">
                         <div className={`h-full rounded-full ${x.p.probability === best ? "bg-accent" : "bg-muted/50"}`} style={{ width: `${x.p.probability}%` }} />
                       </div>
-                      {x.why && <p className="mt-1 text-xs text-muted">{x.why}</p>}
+                      {x.why && <p className="relative mt-1 text-xs text-muted">{x.why}</p>}
                     </li>
                   ))}
               </ul>

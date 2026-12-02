@@ -3,6 +3,7 @@
 import type { AnalysisResult, MarketPick } from "@/lib/schemas";
 import { Icon } from "./Icon";
 import { AddToCoupon } from "./AddToCoupon";
+import { PlayerBackdrop } from "./PlayerPhoto";
 import { parsePlayer } from "./PlayersPanel";
 import { SectionTitle } from "./SectionTitle";
 import { TeamLogo } from "./TeamLogo";
@@ -28,8 +29,11 @@ function ScorerCard({ s, rank, onOpen }: { s: Scorer; rank: number; onOpen: () =
   const team = s.team ?? (info.team && (sameTeam(info.team, m.home) ? m.home : sameTeam(info.team, m.away) ? m.away : null));
   const pct = Math.round(s.p.probability);
   return (
-    <article className="relative w-44 shrink-0 snap-start rounded-3xl border border-border bg-surface p-3.5">
-      <button onClick={onOpen} className="block w-full text-left">
+    <article className="relative w-44 shrink-0 snap-start overflow-hidden rounded-3xl border border-border bg-surface p-3.5">
+      <PlayerBackdrop name={s.player} sport={m.sport} className="-right-8 bottom-auto top-0 h-[92%] max-w-none opacity-60" />
+      {/* Fondu vers le bas : la photo reste visible derrière le nom sans gêner les chiffres. */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] bg-gradient-to-t from-surface via-surface/90 to-transparent" />
+      <button onClick={onOpen} className="relative block w-full text-left [text-shadow:0_1px_8px_rgba(0,0,0,0.85)]">
         <div className="flex items-center justify-between">
           <span className="rounded-full bg-accent px-2 py-0.5 text-[0.6875rem] font-black text-on-accent">#{rank}</span>
           <span className="grid h-9 w-9 place-items-center rounded-full bg-white/95">{team ? <TeamLogo name={team} sport={m.sport} size={26} /> : "⚽"}</span>
@@ -44,7 +48,7 @@ function ScorerCard({ s, rank, onOpen }: { s: Scorer; rank: number; onOpen: () =
           <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
         </div>
       </button>
-      <div className="mt-2.5 flex justify-center">
+      <div className="relative mt-2.5 flex justify-center">
         <AddToCoupon leg={{ match: `${m.home} – ${m.away}`, competition: m.competition, date: m.date ?? null, pick: s.p }} />
       </div>
     </article>

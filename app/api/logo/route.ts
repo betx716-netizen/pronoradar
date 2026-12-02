@@ -95,7 +95,7 @@ async function fromEspn(name: string, sport = "football"): Promise<Entry | null>
 
 async function fromSportsDb(name: string, sport = "football"): Promise<string | null> {
   try {
-    const res = await fetch(`https://www.thesportsdb.com/api/v1/json/3/searchteams.php?t=${encodeURIComponent(name)}`, { next: { revalidate: 2592000 } });
+    const res = await fetch(`https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=${encodeURIComponent(name)}`, { next: { revalidate: 2592000 } });
     if (!res.ok) return null;
     const teams = ((await res.json().catch(() => null))?.teams ?? []) as { strSport?: string; strBadge?: string; strTeamBadge?: string }[];
     const want = sport === "basketball" ? "Basketball" : sport === "hockey" ? "Ice Hockey" : "Soccer";
