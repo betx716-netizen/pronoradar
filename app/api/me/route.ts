@@ -1,7 +1,7 @@
 import { DeleteError, deleteAccountById } from "@/lib/accountDelete";
 import { isDemo } from "@/lib/http";
 import { db, supabaseConfigured } from "@/lib/supabase";
-import { demoStore, getViewer, unauthorized } from "@/lib/user";
+import { FREE_ANALYSES_PER_DAY, demoStore, getViewer, unauthorized, vipAnalysesPerDay } from "@/lib/user";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,7 +34,14 @@ export async function GET(req: Request) {
     ]);
     referral = { code: p?.ref_code ?? "", invited: friends?.length ?? 0, rewarded: (friends ?? []).filter((f) => f.referral_rewarded).length };
   } else if (isDemo()) referral = { code: "DEMO42", invited: 0, rewarded: 0 };
-  return Response.json({ email: viewer.email, premium: viewer.premium, premiumUntil: viewer.premiumUntil, admin: viewer.admin, payments, referral });
+  // Analyses du jour : utilisées et limite (VIP : limite haute, gratuit : 1, administrateur : sans limite).
+  const limit = viewer.admin ? null : viewer.premium ? vipAnalysesPerDay() : FREE_ANALYSES_PER_DAY;
+  let used = 0;
+  if (!isDemo() && supabaseConfigured() && limit !== null) {
+    const { data: u } = await db().from("free_usage").select("analyses").eq("user_id", viewer.id).eq("day", new Date().toISOString().slice(0, 10)).maybeSingle();
+    used = u?.analyses ?? 0;
+  }
+  return Response.json({ email: viewer.email, premium: viewer.premium, premiumUntil: viewer.premiumUntil, admin: viewer.admin, payments, referral, analyses: { used, limit } });
 }
 
 // Suppression de son propre compte (définitive), demandée depuis Mon compte.

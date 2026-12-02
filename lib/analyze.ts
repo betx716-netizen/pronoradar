@@ -55,6 +55,7 @@ const STRUCTURE_SYSTEM = `Tu convertis un dossier d'analyse sportive en JSON. Re
 - Dans "lineups", recopie les compositions du dossier avec leur statut (officielle ou probable) et leur source. Mets null si le dossier n'en cite aucune publiée par une source, ou au tennis : n'en reconstitue jamais une toi-même. Le nombre de joueurs par ligne doit correspondre au système (4-3-3 : 4, 3, 3). Chaque joueur au format « numéro nom ». Dans "kit", les couleurs du maillot en hexadécimal (null si inconnues).
 - Dans "recent_home", "recent_away" et "h2h_games", recopie les derniers matchs et confrontations listés dans le dossier (score au format domicile-extérieur, ex. "2-1") ; laisse vide ce que le dossier ne donne pas.
 - Ne recopie aucun nom d'entraîneur, de joueur ou de blessure que le dossier ne rattache pas à une source récente.
+- Pour chaque pari sur un joueur (buteur, passeur, buteur ou passeur, premier buteur), commence la justification EXACTEMENT par « Équipe · X b · Y pd · » (son club, ses buts et passes décisives toutes compétitions cette saison, d'après le dossier), puis la raison. Exemple : « Arsenal · 9 b · 6 pd · en forme, tireur de penalty ». Si le dossier ne donne pas ses chiffres, commence seulement par « Équipe · ».
 - Rédige tous les textes en français.`;
 
 // Utilisé quand la recherche Google n'est plus disponible : Gemini analyse sans pouvoir citer de pronostiqueurs.

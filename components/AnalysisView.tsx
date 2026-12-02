@@ -16,6 +16,7 @@ import type {
   SourceType,
 } from "@/lib/schemas";
 import { MarketsPanel } from "./MarketsPanel";
+import { PlayersPanel } from "./PlayersPanel";
 import type { CouponLeg } from "@/lib/coupon";
 import type { MarketPick } from "@/lib/schemas";
 import { useEffect, useState } from "react";
@@ -688,7 +689,7 @@ export function AnalysisView({ result }: { result: AnalysisResult }) {
 
       {tab === "joueurs" && (
         <div className="fade-in">
-          <MarketsPanel picks={picks} toLeg={toLeg} only={[...PLAYER_CATS]} title="Joueurs décisifs probables" />
+          <PlayersPanel picks={picks} home={match.home} away={match.away} sport={sport} toLeg={toLeg} />
         </div>
       )}
 

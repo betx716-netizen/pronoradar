@@ -286,14 +286,14 @@ function App() {
   }, [session.email]);
   // Arrivée par le lien « mot de passe oublié » reçu par email : on propose tout de suite le nouveau mot de passe.
   const [recovering, endRecovery] = usePasswordRecovery();
-  const [me, setMe] = useState<{ premium: boolean; admin: boolean; premiumUntil: string | null } | null>(null);
+  const [me, setMe] = useState<{ premium: boolean; admin: boolean; premiumUntil: string | null; analyses?: { used: number; limit: number | null } } | null>(null);
   const [paywall, setPaywall] = useState(false);
   const [account, setAccount] = useState(false);
   const [accountKey, setAccountKey] = useState(0);
   useEffect(() => {
     if (!session.ready) return;
     if (!session.email) return setMe(null);
-    api<{ premium: boolean; admin: boolean; premiumUntil: string | null }>("/api/me")
+    api<{ premium: boolean; admin: boolean; premiumUntil: string | null; analyses?: { used: number; limit: number | null } }>("/api/me")
       .then(setMe)
       .catch(() => setMe(null));
   }, [session.ready, session.email, accountKey]);
@@ -756,6 +756,7 @@ function App() {
     setRunning(false);
     // Série d'analyses terminée avec au moins un succès : l'IA refait les coupons.
     if (succeeded > 0) setAutoCoupons((k) => k + 1);
+    setAccountKey((k) => k + 1); // compteur d'analyses restantes à jour
   }
 
   function enqueue(fixtures: Fixture[]) {
@@ -927,7 +928,7 @@ function App() {
               </button>
             ) : (
               <button onClick={unlock} className="rounded-xl bg-white px-3 py-2 text-sm font-semibold text-accent shadow">
-                Passer Premium
+                Passer VIP
               </button>
             )}
             <button onClick={() => setAccount(true)} aria-label="Mon compte" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white">
@@ -977,6 +978,9 @@ function App() {
                 visibleResults.filter((r) => r.picks?.some(isValueBet)).length
               }
               loading={searching}
+              premium={premium}
+              quota={me?.analyses ?? null}
+              onUnlock={unlock}
             />
             <DailyCoupons headless onResults={importDaily} onOpen={setDetail} onUnlock={unlock} refreshKey={`${session.email}|${premium}`} />
             <TopPicks results={visibleResults} onOpen={setDetail} />
