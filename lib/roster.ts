@@ -18,19 +18,39 @@ async function json(url: string) {
 }
 
 /** Noms des joueurs de l'effectif actuel d'une équipe, ou null si l'effectif n'est pas disponible. */
+// Coupes : l'équipe est cherchée dans la compétition, puis dans les championnats du pays (1re et 2e division).
+const CUP_LEAGUES: Record<string, string[]> = {
+  "ger.dfb_pokal": ["ger.1", "ger.2"],
+  "fra.coupe_de_france": ["fra.1", "fra.2"],
+  "ita.coppa_italia": ["ita.1", "ita.2"],
+  "esp.copa_del_rey": ["esp.1", "esp.2"],
+  "eng.fa": ["eng.1", "eng.2"],
+  "eng.league_cup": ["eng.1", "eng.2"],
+  "por.taca.portugal": ["por.1"],
+  "ned.cup": ["ned.1"],
+};
+
 export function teamRoster(sport: Sport, competition: string, team: string): Promise<string[] | null> {
-  const path = sport === "football" ? (SLUGS[competition] ? `soccer/${SLUGS[competition]}` : null) : PATHS[sport]?.[competition] ?? null;
-  if (!path) return Promise.resolve(null);
-  const key = `${path}|${team}`;
+  const slug = SLUGS[competition];
+  const paths = sport === "football" ? (slug ? [slug, ...(CUP_LEAGUES[slug] ?? [])].map((x) => `soccer/${x}`) : []) : PATHS[sport]?.[competition] ? [PATHS[sport]![competition]] : [];
+  if (!paths.length) return Promise.resolve(null);
+  const key = `${paths[0]}|${team}`;
   if (!cache.has(key)) {
     cache.set(
       key,
       (async () => {
-        const d = await json(`${BASE}/${path}/teams`);
-        const teams: { team: { id: string; displayName: string; shortDisplayName?: string } }[] = d?.sports?.[0]?.leagues?.[0]?.teams ?? [];
-        const t = teams.find((x) => sameTeam(x.team.displayName, team) || (x.team.shortDisplayName && sameTeam(x.team.shortDisplayName, team)));
-        if (!t) return null;
-        const r = await json(`${BASE}/${path}/teams/${t.team.id}/roster`);
+        let found: { path: string; id: string } | null = null;
+        for (const path of paths) {
+          const d = await json(`${BASE}/${path}/teams`);
+          const teams: { team: { id: string; displayName: string; shortDisplayName?: string } }[] = d?.sports?.[0]?.leagues?.[0]?.teams ?? [];
+          const t = teams.find((x) => sameTeam(x.team.displayName, team) || (x.team.shortDisplayName && sameTeam(x.team.shortDisplayName, team)));
+          if (t) {
+            found = { path, id: t.team.id };
+            break;
+          }
+        }
+        if (!found) return null;
+        const r = await json(`${BASE}/${found.path}/teams/${found.id}/roster`);
         // Football : liste à plat ; NBA/NHL : regroupée par poste.
         const raw: { displayName?: string; fullName?: string; items?: { displayName?: string }[] }[] = r?.athletes ?? [];
         const names = raw.flatMap((a) => (a.items ? a.items.map((i) => i.displayName ?? "") : [a.displayName ?? a.fullName ?? ""])).filter(Boolean);
