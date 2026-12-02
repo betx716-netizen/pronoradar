@@ -48,7 +48,7 @@ export function SettingsPanel({
       <button
         onClick={() => setOpen(true)}
         aria-label="Paramètres"
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 active:scale-95"
+        className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface text-text transition hover:bg-surface-2 active:scale-95"
       >
         <svg
           viewBox="0 0 24 24"

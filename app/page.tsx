@@ -13,7 +13,6 @@ import { TopScorers } from "@/components/TopScorers";
 import { DailyCoupons, type DailyResult } from "@/components/DailyCoupons";
 import { TeamLogo } from "@/components/TeamLogo";
 import { LeagueLogo } from "@/components/LeagueLogo";
-import { useClubColors } from "@/lib/teamColors";
 import { Icon, type IconName } from "@/components/Icon";
 import { HeroBanner } from "@/components/HeroBanner";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -145,96 +144,74 @@ function MatchCard({
 }) {
   const pct = impliedPercents(f);
   const tennis = f.odds ? f.odds.draw === null : false;
-  // Affiche du match : dégradé aux couleurs des deux clubs, assombri pour que le texte reste lisible.
-  const homeColors = useClubColors(tennis ? null : f.home);
-  const awayColors = useClubColors(tennis ? null : f.away);
-  const from = homeColors?.shirt ?? "#1e293b";
-  const to = awayColors?.shirt ?? "#334155";
   const playing = live && live.state !== "pre" ? live : null;
+  const fav = pct ? pct.indexOf(Math.max(...pct)) : -1;
 
-  const team = (name: string) => (
-    <div className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center">
-      <span className="rounded-full bg-white p-1.5 shadow-lg">
-        <TeamLogo name={name} sport={tennis ? "tennis" : "football"} size={40} />
+  // Carte compacte façon PronoBot : heure à gauche, les deux équipes empilées, cotes 1-N-2, rond de sélection.
+  const row = (name: string, score: number | null) => (
+    <div className="flex items-center gap-2.5">
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/95">
+        <TeamLogo name={name} sport={tennis ? "tennis" : "football"} size={24} />
       </span>
-      <span className="line-clamp-2 font-display text-lg leading-none text-white drop-shadow sm:text-xl">{name}</span>
+      <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-bold">{name}</span>
+      {score !== null && <span className="font-display text-2xl leading-none tabular-nums">{score}</span>}
     </div>
   );
 
   return (
     <li className="fade-in">
-      <div className={`overflow-hidden rounded-3xl shadow-lg transition ${checked ? "ring-4 ring-accent" : ""}`}>
-        <div
-          className="relative px-3 pb-3 pt-2.5"
-          style={{ background: `linear-gradient(115deg, ${from} 0%, ${from} 35%, ${to} 65%, ${to} 100%)` }}
-        >
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/35 via-black/45 to-black/70" />
-          <div className="relative">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="truncate text-[0.6875rem] font-semibold uppercase tracking-wide text-white/80">{f.competition}</p>
-              <button
-                type="button"
-                onClick={onToggle}
-                aria-pressed={checked}
-                className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold transition active:scale-95 ${
-                  checked ? "bg-accent text-on-accent" : "bg-white/20 text-white backdrop-blur hover:bg-white/30"
-                }`}
-              >
-                {checked ? "✓ À analyser" : "＋ Analyser"}
-              </button>
-            </div>
-            <div className="flex items-center gap-2">
-              {team(f.home)}
-              <div className="shrink-0 text-center">
-                {playing ? (
-                  <>
-                    <p className={`flex items-center justify-center gap-1 text-[0.6875rem] font-bold ${playing.state === "in" ? "text-[#fca5a5]" : "text-white/70"}`}>
-                      {playing.state === "in" && <LiveDot />}
-                      {playing.state === "in" ? playing.clock : "Terminé"}
-                    </p>
-                    <p className="font-display text-4xl leading-none text-white tabular-nums">
-                      {playing.homeScore}-{playing.awayScore}
-                    </p>
-                  </>
-                ) : (
-                  <p className="font-display text-3xl leading-none text-white">{f.time ?? "—"}</p>
-                )}
-              </div>
-              {team(f.away)}
-            </div>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-pressed={checked}
+        className={`w-full rounded-3xl border bg-surface p-3.5 text-left transition active:scale-[0.99] ${
+          checked ? "border-accent shadow-[0_0_0_1px_var(--accent)_inset,0_10px_30px_-12px_var(--accent)]" : "border-border"
+        }`}
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-12 shrink-0 text-center">
+            {playing ? (
+              <span className={`flex flex-col items-center text-[0.6875rem] font-extrabold ${playing.state === "in" ? "text-danger" : "text-muted"}`}>
+                {playing.state === "in" && <LiveDot />}
+                {playing.state === "in" ? playing.clock : "Fini"}
+              </span>
+            ) : (
+              <span className="font-display text-xl leading-none tabular-nums">{f.time ?? "—"}</span>
+            )}
           </div>
+          <div className="min-w-0 flex-1 space-y-2 border-l border-border pl-3">
+            {row(f.home, playing ? playing.homeScore : null)}
+            {row(f.away, playing ? playing.awayScore : null)}
+          </div>
+          <span
+            className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 text-sm font-extrabold transition ${
+              checked ? "border-accent bg-accent text-on-accent" : "border-border text-transparent"
+            }`}
+          >
+            ✓
+          </span>
         </div>
-        <div className="bg-surface p-2.5">
-          {f.odds && pct ? (
-            <div className="flex gap-2">
-              {(
-                [
-                  ["1", f.odds.home, pct[0], f.home],
-                  ...(!tennis && f.odds.draw ? [["N", f.odds.draw, pct[1], "Nul"]] : []),
-                  ["2", f.odds.away, pct[2], f.away],
-                ] as [string, number, number, string][]
-              ).map(([label, odd, p, name]) => (
-                <div key={label} className="flex min-w-0 flex-1 flex-col items-center rounded-xl bg-surface-3 px-1 py-1.5">
-                  <span className="max-w-full truncate text-[0.625rem] font-semibold uppercase text-muted">{label === "N" ? "Nul" : name}</span>
-                  <span className="font-display text-2xl leading-none tabular-nums">{odd.toFixed(2)}</span>
-                  <span className="mt-1 h-1 w-full overflow-hidden rounded-full bg-surface">
-                    <span className="block h-full bg-accent" style={{ width: `${p}%` }} />
-                  </span>
-                  <span className="text-[0.625rem] tabular-nums text-muted">{p} %</span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="py-1 text-center text-xs text-muted">Cotes indisponibles</p>
-          )}
-          {f.odds?.totals && (
-            <p className="mt-2 text-center text-xs text-muted">
-              {tennis ? "Jeux" : "Buts"} {String(f.odds.totals.point).replace(".", ",")} : plus {f.odds.totals.over.toFixed(2)} · moins{" "}
-              {f.odds.totals.under.toFixed(2)}
-            </p>
-          )}
-        </div>
-      </div>
+        {f.odds && pct && (
+          <div className="mt-3 flex gap-1.5">
+            {(
+              [
+                ["1", f.odds.home, pct[0]],
+                ...(!tennis && f.odds.draw ? [["N", f.odds.draw, pct[1]]] : []),
+                ["2", f.odds.away, pct[2]],
+              ] as [string, number, number][]
+            ).map(([label, odd, p], i) => {
+              const top = (tennis ? [0, 2][i] : i) === fav;
+              return (
+                <span key={label} className={`flex flex-1 items-center justify-between rounded-xl px-2.5 py-1.5 text-xs ${top ? "bg-accent-soft text-accent" : "bg-surface-2 text-muted"}`}>
+                  <b>{label}</b>
+                  <span className="font-bold tabular-nums text-text">{odd.toFixed(2)}</span>
+                  <span className="tabular-nums">{p}%</span>
+                </span>
+              );
+            })}
+          </div>
+        )}
+      </button>
     </li>
   );
 }
@@ -879,63 +856,42 @@ function App() {
 
   return (
     <div className="min-h-screen pb-44 lg:pb-32">
-      <header className="sticky top-0 z-30 bg-gradient-to-r from-header-from to-header-to text-on-accent shadow-lg shadow-black/10">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-2.5">
-            <img src="/logo-mark.png" alt="PronoRadar" className="h-10 w-10 rounded-lg bg-black object-cover shadow" />
-            <div>
-              <p className="font-display text-[1.7rem] leading-none tracking-wide">
-                PRONO<span className="text-white/75">RADAR</span>
-              </p>
-              <p className="text-[0.625rem] font-semibold uppercase tracking-[0.3em] text-white/80">
-                Pronostics · Analyse IA
-              </p>
-            </div>
+      <header className="sticky top-0 z-30 border-b border-border bg-bg/80 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5">
+          <div className="flex items-center gap-2">
+            <img src="/logo-mark.png" alt="PronoRadar" className="h-9 w-9 rounded-xl bg-black object-cover" />
+            <p className="font-display text-[1.6rem] leading-none tracking-wide">
+              PRONO<span className="text-accent">RADAR</span>
+            </p>
           </div>
           <div className="flex items-center gap-2">
-            <nav
-              className="hidden rounded-xl bg-black/15 p-1 lg:flex"
-              role="tablist"
-            >
+            <nav className="hidden rounded-2xl border border-border bg-surface p-1 lg:flex" role="tablist">
               {tabs.map((t) => (
                 <button
                   key={t.id}
                   role="tab"
                   aria-selected={tab === t.id}
                   onClick={() => goTo(t.id)}
-                  className={`flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-semibold transition ${
-                    tab === t.id
-                      ? "bg-white text-accent"
-                      : "text-white/80 hover:text-white"
-                  }`}
+                  className={`flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-sm font-semibold transition ${tab === t.id ? "bg-accent text-on-accent" : "text-muted hover:text-text"}`}
                 >
                   <Icon name={t.icon} className="h-4 w-4" />
                   {t.label}
-                  {t.count !== undefined && (
-                    <span
-                      className={`rounded-full px-1.5 text-[0.6875rem] ${tab === t.id ? "bg-accent text-on-accent" : "bg-white/20 text-white"}`}
-                    >
-                      {t.count}
-                    </span>
-                  )}
+                  {t.count !== undefined && <span className="rounded-full bg-surface-3 px-1.5 text-[0.6875rem] text-text">{t.count}</span>}
                 </button>
               ))}
             </nav>
             {premium ? (
-              <button onClick={() => setAccount(true)} className="flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-sm font-semibold text-white">
-                <Icon name="crown" className="h-4 w-4" />
-                Premium
-              </button>
+              <span className="rounded-full border border-accent/50 bg-accent-soft px-3 py-1.5 text-xs font-extrabold tracking-wider text-accent">★ VIP</span>
             ) : (
-              <button onClick={unlock} className="rounded-xl bg-white px-3 py-2 text-sm font-semibold text-accent shadow">
+              <button onClick={unlock} className="rounded-full bg-accent px-3.5 py-1.5 text-sm font-bold text-on-accent shadow-[0_6px_18px_-6px_var(--accent)]">
                 Passer VIP
               </button>
             )}
-            <button onClick={() => setAccount(true)} aria-label="Mon compte" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white">
-              <Icon name="compte" className="h-5 w-5" />
-            </button>
             <ThemeToggle />
             {me?.admin && <SettingsPanel services={services} quotas={quotas} />}
+            <button onClick={() => setAccount(true)} aria-label="Mon compte" className="grid h-10 w-10 place-items-center rounded-full border-2 border-accent bg-surface text-accent">
+              <Icon name="compte" className="h-5 w-5" />
+            </button>
           </div>
         </div>
       </header>
