@@ -80,6 +80,14 @@ export async function signUp(login: string, password: string): Promise<"ok" | "c
   return "ok";
 }
 
+/** Confirme l'inscription avec le code à 6 chiffres reçu par email (plus fiable que le lien), et connecte. */
+export async function confirmWithCode(email: string, code: string) {
+  const client = await supabase();
+  if (!client) throw new Error("Service indisponible.");
+  const { error } = await client.auth.verifyOtp({ email: email.trim(), token: code.replace(/\D/g, ""), type: "email" });
+  if (error) throw new Error(/expired|invalid/i.test(error.message) ? "Code incorrect ou expiré. Renvoie un nouveau code." : emailError(error.message, error.status));
+}
+
 /** Renvoie l'email de confirmation d'inscription. */
 export async function resendConfirmation(email: string) {
   const client = await supabase();

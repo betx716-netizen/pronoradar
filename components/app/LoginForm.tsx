@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { MANUAL_PAYMENT } from "@/lib/plans";
-import { isEmail, resendConfirmation, sendPasswordReset, signIn, signUp } from "@/lib/session";
+import { confirmWithCode, isEmail, resendConfirmation, sendPasswordReset, signIn, signUp } from "@/lib/session";
 
 /** Connexion ou création de compte avec le numéro de téléphone (sans SMS) ou un email (lien de confirmation). */
 export function LoginForm({ intro, defaultMode = "signup", onDone }: { intro?: string; defaultMode?: "signup" | "login"; onDone?: () => void }) {
@@ -16,6 +16,20 @@ export function LoginForm({ intro, defaultMode = "signup", onDone }: { intro?: s
   const [forgot, setForgot] = useState(false);
   const [forgotSent, setForgotSent] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [awaiting, setAwaiting] = useState(false);
+
+  async function checkCode() {
+    setBusy(true);
+    setError(null);
+    try {
+      await confirmWithCode(phone, code);
+      onDone?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+    setBusy(false);
+  }
   const byEmail = isEmail(phone);
 
   async function submit(e: React.FormEvent) {
@@ -27,7 +41,8 @@ export function LoginForm({ intro, defaultMode = "signup", onDone }: { intro?: s
     try {
       if (mode === "signup") {
         if ((await signUp(phone, password)) === "confirm") {
-          setInfo(`Compte créé. Un lien de confirmation vient d'être envoyé à ${phone.trim()} : clique dessus pour activer ton compte (regarde aussi dans les spams).`);
+          setInfo(`Compte créé. Un email vient d'être envoyé à ${phone.trim()} : saisis le code qu'il contient, ou clique sur son lien (regarde aussi dans les spams).`);
+          setAwaiting(true);
           setPassword("");
           setConfirm("");
           setMode("login");
@@ -37,7 +52,12 @@ export function LoginForm({ intro, defaultMode = "signup", onDone }: { intro?: s
       } else await signIn(phone, password);
       onDone?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      const msg = err instanceof Error ? err.message : String(err);
+      // Compte email pas encore confirmé : on propose directement de saisir le code reçu.
+      if (byEmail && /confirm/i.test(msg)) {
+        setAwaiting(true);
+        setInfo("Ton compte n'est pas encore confirmé. Saisis le code reçu par email, ou renvoie-le.");
+      } else setError(msg);
     }
     setBusy(false);
   }
@@ -50,7 +70,8 @@ export function LoginForm({ intro, defaultMode = "signup", onDone }: { intro?: s
     try {
       await resendConfirmation(phone);
       setError(null);
-      setInfo("Nouveau lien de confirmation envoyé.");
+      setInfo("Nouvel email de confirmation envoyé (code et lien).");
+      setAwaiting(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
@@ -224,9 +245,24 @@ export function LoginForm({ intro, defaultMode = "signup", onDone }: { intro?: s
       {info && (
         <div className="rounded-2xl bg-success-soft p-3 text-[0.9375rem] text-success">
           <p>{info}</p>
+          {awaiting && byEmail && (
+            <div className="mt-3 flex gap-2">
+              <input
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="Code à 6 chiffres"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                className="min-w-0 flex-1 rounded-xl border-2 border-border bg-surface px-3 py-2 text-lg tracking-[0.3em] text-text outline-none focus:border-accent"
+              />
+              <button type="button" onClick={checkCode} disabled={busy || code.replace(/\D/g, "").length < 6} className="rounded-xl bg-accent px-4 font-bold text-on-accent disabled:opacity-50">
+                Valider
+              </button>
+            </div>
+          )}
           {byEmail && (
             <button type="button" onClick={resend} disabled={busy} className="mt-2 font-semibold underline disabled:opacity-60">
-              Pas reçu ? Renvoyer le lien
+              Pas reçu ? Renvoyer l'email
             </button>
           )}
         </div>
