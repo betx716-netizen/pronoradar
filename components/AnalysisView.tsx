@@ -422,7 +422,7 @@ export function AnalysisView({ result }: { result: AnalysisResult }) {
             <div className="min-w-0 flex-1">
               <p className="font-display text-3xl leading-none">{advice.pick.selection}</p>
               <p className="mt-1.5 text-sm text-muted">
-                Cote <b className="text-text">{advice.pick.odds.toFixed(2)}</b> · {Math.round(advice.pick.probability)} % de chances selon l&apos;analyse
+                Ce type de pari a gagné <b className="text-accent">{advice.real} %</b> du temps dans notre historique
               </p>
             </div>
             <div className="text-right">
@@ -432,7 +432,7 @@ export function AnalysisView({ result }: { result: AnalysisResult }) {
           </div>
           {advice.pick.reasoning && <p className="mt-3 rounded-2xl bg-surface/70 p-3 text-sm leading-relaxed">💡 {advice.pick.reasoning}</p>}
           <div className="mt-3 flex items-center justify-between gap-3">
-            <p className="text-xs text-muted">Choisi pour son rapport chance × cote, suivi au bilan public.</p>
+            <p className="text-xs text-muted">Choisi d&apos;après ce qui a réellement gagné, suivi au bilan public.</p>
             <AddToCoupon leg={toLeg(advice.pick)} />
           </div>
           {advice.alternatives.length > 0 && (
