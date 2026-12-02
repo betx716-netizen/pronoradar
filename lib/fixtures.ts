@@ -1,6 +1,6 @@
 import { ApiFootballError, apiFootballRemaining, attachApiFootballIds, fetchApiFootballFixtures, hasApiFootball } from "./apifootball";
 import { aiAvailable, emptyUsage, hasAI, researchWithGoogle, structure, todayInParis } from "./gemini";
-import { espnCovers, fetchEspnFixtures } from "./espn";
+import { OTHER_SLUGS, espnCovers, fetchEspnFixtures } from "./espn";
 import { findLeague } from "./leagues";
 import { fetchOddsFixtures, hasOddsApi } from "./odds";
 import { FixturesSchema, type Fixture, type Sport } from "./schemas";
@@ -44,8 +44,8 @@ export async function findFixtures(sport: Sport, competition: string, onProgress
     usage.apiFootballRequestsRemaining = apiFootballRemaining();
   }
 
-  // Secours gratuit et sans quota : le programme seul, sans cotes.
-  if (!fixtures && sport === "football" && espnCovers(competition)) {
+  // Secours gratuit et sans quota : le programme seul, sans cotes (football, NBA, NHL).
+  if ((!fixtures || (!fixtures.length && sport !== "football")) && ((sport === "football" && espnCovers(competition)) || competition in OTHER_SLUGS)) {
     try {
       const found = await fetchEspnFixtures(competition);
       if (found.length || notes.length) {

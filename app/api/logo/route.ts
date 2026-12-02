@@ -41,7 +41,9 @@ type EspnTeam = {
 
 async function espnLeague(slug: string): Promise<Entry[]> {
   try {
-    const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/teams`, { next: { revalidate: 604800 } });
+    // « fra.1 » = football ; un chemin complet (« basketball/nba ») pour les autres sports.
+    const path = slug.includes("/") ? slug : `soccer/${slug}`;
+    const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${path}/teams`, { next: { revalidate: 604800 } });
     if (!res.ok) return [];
     const data = await res.json();
     const teams: EspnTeam[] = data?.sports?.[0]?.leagues?.[0]?.teams ?? [];
@@ -71,10 +73,18 @@ function getDirectory() {
   return directory;
 }
 
-async function fromEspn(name: string): Promise<Entry | null> {
+// Annuaires des autres sports (NBA, WNBA, NHL), chargés seulement quand on les demande.
+const OTHER: Record<string, string[]> = { basketball: ["basketball/nba", "basketball/wnba", "basketball/mens-college-basketball"], hockey: ["hockey/nhl"] };
+const others = new Map<string, Promise<Entry[]>>();
+function sportDirectory(sport: string) {
+  if (!others.has(sport)) others.set(sport, Promise.all((OTHER[sport] ?? []).map(espnLeague)).then((all) => all.flat()));
+  return others.get(sport)!;
+}
+
+async function fromEspn(name: string, sport = "football"): Promise<Entry | null> {
   const wanted = key(name);
   let best: { score: number; entry: Entry } | null = null;
-  for (const e of await getDirectory()) {
+  for (const e of sport in OTHER ? await sportDirectory(sport) : await getDirectory()) {
     for (const n of e.names) {
       const score = key(n) === wanted ? 2 : similarity(name, n);
       if (!best || score > best.score) best = { score, entry: e };
@@ -83,12 +93,13 @@ async function fromEspn(name: string): Promise<Entry | null> {
   return best && best.score >= 0.6 ? best.entry : null;
 }
 
-async function fromSportsDb(name: string): Promise<string | null> {
+async function fromSportsDb(name: string, sport = "football"): Promise<string | null> {
   try {
     const res = await fetch(`https://www.thesportsdb.com/api/v1/json/3/searchteams.php?t=${encodeURIComponent(name)}`, { next: { revalidate: 2592000 } });
     if (!res.ok) return null;
     const teams = ((await res.json().catch(() => null))?.teams ?? []) as { strSport?: string; strBadge?: string; strTeamBadge?: string }[];
-    const t = teams.find((x) => !x.strSport || x.strSport === "Soccer");
+    const want = sport === "basketball" ? "Basketball" : sport === "hockey" ? "Ice Hockey" : "Soccer";
+    const t = teams.find((x) => !x.strSport || x.strSport === want);
     return t?.strBadge || t?.strTeamBadge || null;
   } catch {
     return null;
@@ -96,10 +107,13 @@ async function fromSportsDb(name: string): Promise<string | null> {
 }
 
 export async function GET(req: Request) {
-  const name = (new URL(req.url).searchParams.get("name") ?? "").trim().slice(0, 80);
+  const params = new URL(req.url).searchParams;
+  const name = (params.get("name") ?? "").trim().slice(0, 80);
+  const sport = ["basketball", "hockey"].includes(params.get("sport") ?? "") ? params.get("sport")! : "football";
   if (name.length < 2) return Response.json({ url: null });
-  const espn = await fromEspn(name);
-  const url = espn?.logo ?? (await fromSportsDb(name)) ?? (key(name) !== name.toLowerCase() ? await fromSportsDb(tokens(name).join(" ")) : null);
+  // EuroLigue : beaucoup de clubs (Real Madrid, Barça, Fenerbahçe, Olympiacos…) ont le même blason que leur club de football.
+  const espn = (await fromEspn(name, sport)) ?? (sport === "basketball" ? await fromEspn(name.replace(/\b(basket(ball)?|baloncesto|bc|kk|bk)\b/gi, "").trim()) : null);
+  const url = espn?.logo ?? (await fromSportsDb(name, sport)) ?? (key(name) !== name.toLowerCase() ? await fromSportsDb(tokens(name).join(" "), sport) : null);
   // Un échec n'est gardé qu'une heure, pour retenter vite si une source était momentanément indisponible.
   return Response.json(
     { url, source: espn ? "espn" : url ? "thesportsdb" : null, color: espn?.color ?? null, alternate: espn?.alternate ?? null },

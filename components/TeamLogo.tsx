@@ -14,25 +14,27 @@ function stored(): Record<string, string | null> {
   }
 }
 
-function fetchLogo(name: string): Promise<string | null> {
+function fetchLogo(name: string, sport: string): Promise<string | null> {
+  // Clé par sport hors football : « Miami Heat » (NBA) et un club de foot homonyme ne se mélangent pas.
+  const k = sport === "football" ? name : `${sport}:${name}`;
   const cached = stored();
   // Seuls les logos trouvés sont gardés : un échec est retenté à la visite suivante.
-  if (cached[name]) return Promise.resolve(cached[name]);
-  if (!memory.has(name)) {
+  if (cached[k]) return Promise.resolve(cached[k]);
+  if (!memory.has(k)) {
     memory.set(
-      name,
-      fetch(`/api/logo?name=${encodeURIComponent(name)}`)
+      k,
+      fetch(`/api/logo?name=${encodeURIComponent(name)}&sport=${sport}`)
         .then((r) => r.json())
         .then((d: { url: string | null }) => {
           try {
-            if (d.url) localStorage.setItem(KEY, JSON.stringify({ ...stored(), [name]: d.url }));
+            if (d.url) localStorage.setItem(KEY, JSON.stringify({ ...stored(), [k]: d.url }));
           } catch {}
           return d.url;
         })
         .catch(() => null),
     );
   }
-  return memory.get(name)!;
+  return memory.get(k)!;
 }
 
 const COLORS = ["#60a5fa", "#fb923c", "#3ddc97", "#f2c35b", "#c084fc", "#f87171", "#2dd4bf"];
@@ -51,9 +53,9 @@ export function TeamLogo({ name, sport = "football", size = 24 }: { name: string
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (sport !== "football") return;
+    if (sport === "tennis") return;
     let alive = true;
-    fetchLogo(name).then((u) => alive && setUrl(u));
+    fetchLogo(name, sport).then((u) => alive && setUrl(u));
     return () => {
       alive = false;
     };

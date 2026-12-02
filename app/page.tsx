@@ -137,14 +137,17 @@ function MatchCard({
   checked,
   onToggle,
   live,
+  sport,
 }: {
   f: Fixture;
   checked: boolean;
   onToggle: () => void;
   live?: LiveMatch | null;
+  sport: Sport;
 }) {
   const pct = impliedPercents(f);
-  const tennis = f.odds ? f.odds.draw === null : false;
+  // Pas de nul : tennis, basket, hockey.
+  const tennis = sport !== "football" || (f.odds ? f.odds.draw === null : false);
   const playing = live && live.state !== "pre" ? live : null;
   const fav = pct ? pct.indexOf(Math.max(...pct)) : -1;
 
@@ -152,7 +155,7 @@ function MatchCard({
   const row = (name: string, score: number | null) => (
     <div className="flex items-center gap-2.5">
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/95">
-        <TeamLogo name={name} sport={tennis ? "tennis" : "football"} size={24} />
+        <TeamLogo name={name} sport={sport} size={24} />
       </span>
       <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-bold">{name}</span>
       {score !== null && <span className="font-display text-2xl leading-none tabular-nums">{score}</span>}
@@ -1118,6 +1121,7 @@ function App() {
                                   checked={selected.has(fixtureId(f))}
                                   onToggle={() => toggleFixture(fixtureId(f))}
                                   live={findLive(live.matches, f.home, f.away)}
+                                  sport={sport}
                                 />
                               ))}
                             </ul>

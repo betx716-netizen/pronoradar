@@ -102,8 +102,11 @@ type EspnEvent = {
   week?: { number?: number };
 };
 
+// Autres sports couverts gratuitement par ESPN (programme sans cotes).
+export const OTHER_SLUGS: Record<string, string> = { NBA: "basketball/nba", NHL: "hockey/nhl" };
+
 export async function fetchEspnFixtures(competition: string): Promise<Fixture[]> {
-  const slug = SLUGS[competition];
+  const slug = SLUGS[competition] ?? OTHER_SLUGS[competition];
   if (!slug) return [];
   // Un jour par requête (ESPN refuse les plages de dates), d'aujourd'hui à J+7.
   const pages = await Promise.all(
