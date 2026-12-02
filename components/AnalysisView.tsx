@@ -287,7 +287,7 @@ export function AnalysisView({ result }: { result: AnalysisResult }) {
   const tabs: { id: Tab; label: string; hidden?: boolean }[] = [
     { id: "resume", label: "Analyse" },
     { id: "marches", label: "Probabilités", hidden: !picks.length },
-    { id: "joueurs", label: "Joueurs", hidden: !has(PLAYER_CATS) },
+    { id: "joueurs", label: "Joueurs", hidden: true }, // onglet retiré à la demande : les paris joueurs restent dans Probabilités
     { id: "scenarios", label: "Scénarios", hidden: !has(SCENARIO_CATS) },
     { id: "compos", label: "Compos", hidden: sport !== "football" },
     { id: "sources", label: `Sources (${totalSources})` },
