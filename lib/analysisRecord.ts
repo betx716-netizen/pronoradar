@@ -82,7 +82,8 @@ export async function loadAnalysisRecord(days = 45): Promise<AnalysisRow[]> {
       const real = h > a ? "home" : h < a ? "away" : "draw";
       row.final_score = `${h}-${a}`;
       row.outcome_ok = real === m.outcome;
-      row.score_ok = m.score ? norm(m.score) === `${h}-${a}` : null;
+      // L'IA donne parfois deux scores (« 1-0 ou 1-1 ») : trouvé si l'un des deux est le bon.
+      row.score_ok = m.score ? m.score.split(/\s*(?:ou|\/|,)\s*/i).some((x) => norm(x) === `${h}-${a}`) : null;
       row.safe_state = safe ? legState(safe, m.home, m.away, live) : null;
       row.status = "settled";
     } else {
