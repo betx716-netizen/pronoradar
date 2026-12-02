@@ -58,7 +58,7 @@ export async function settlePayment(id: string): Promise<{ status: string; premi
     return { status: "accepted", premiumUntil: p?.premium_until ?? null };
   }
   const session = (pay.details as { saspay_session?: string } | null)?.saspay_session;
-  if (!session || pay.status !== "pending") return { status: pay.status, premiumUntil: null };
+  if (!session || !["pending", "refused"].includes(pay.status)) return { status: pay.status, premiumUntil: null };
   const st = await call<{ status?: string; transaction_status?: string }>(`/checkout-sessions/${encodeURIComponent(session)}/status/`);
   if (st.status === "PAID" || st.transaction_status === "SUCCESS") {
     const full = await call<{ amount?: string | number; currency?: string }>(`/checkout-sessions/${encodeURIComponent(session)}/`);
@@ -70,10 +70,14 @@ export async function settlePayment(id: string): Promise<{ status: string; premi
     const { data: until } = await db().rpc("activate_payment", { p_id: id, p_method: "SasPay", p_details: { saspay: st } });
     return { status: "accepted", premiumUntil: (until as string | null) ?? null };
   }
-  if (["FAILED", "CANCELLED", "EXPIRED"].includes(st.status ?? "") || ["FAILED", "CANCELLED"].includes(st.transaction_status ?? "")) {
-    await db().from("payments").update({ status: "refused" }).eq("id", id).eq("status", "pending");
+  // Une tentative ratée (solde insuffisant, code faux…) ne clôt pas la session : le client peut réessayer sur la même page.
+  // On ne refuse que si la session elle-même est terminée sans paiement.
+  if (["CANCELLED", "EXPIRED"].includes(st.status ?? "")) {
+    await db().from("payments").update({ status: "refused", details: { ...(pay.details as object), saspay: st } }).eq("id", id).eq("status", "pending");
     return { status: "refused", premiumUntil: null };
   }
+  // Garde la trace du dernier statut vu chez SasPay (utile pour comprendre un paiement bloqué).
+  await db().from("payments").update({ details: { ...(pay.details as object), saspay: st } }).eq("id", id);
   return { status: "pending", premiumUntil: null };
 }
 

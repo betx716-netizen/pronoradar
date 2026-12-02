@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   if (direct && /^PR[A-Z0-9]+$/.test(direct)) ids = [direct];
   else {
     // L'événement ne porte pas notre identifiant : on revérifie les paiements SasPay en attente des dernières 24 h.
-    const { data } = await db().from("payments").select("id").eq("status", "pending").eq("method", "SasPay").gte("created_at", new Date(Date.now() - 86400_000).toISOString()).limit(30);
+    const { data } = await db().from("payments").select("id").in("status", ["pending", "refused"]).eq("method", "SasPay").gte("created_at", new Date(Date.now() - 86400_000).toISOString()).limit(30);
     ids = (data ?? []).map((p) => p.id);
   }
   for (const id of ids) await settlePayment(id).catch((e) => console.error("SasPay", id, e));
