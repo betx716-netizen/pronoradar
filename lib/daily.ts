@@ -97,8 +97,9 @@ async function findDayFixtures(day: string, log: (m: string) => void) {
 }
 
 // Hockey (NHL) : les matchs de la soirée américaine, joués la nuit suivante en heure de Paris (de 18 h le jour même
-// à 10 h le lendemain), en plus des matchs de football et au plus MAX_HOCKEY (par défaut 6), ceux avec des cotes d'abord.
-const MAX_HOCKEY = Number(process.env.DAILY_HOCKEY ?? 6);
+// à 10 h le lendemain), en plus des matchs de football et au plus MAX_HOCKEY (par défaut 0 : désactivé), ceux avec des cotes d'abord.
+// Hockey : plus analysé d'office chaque matin (au choix de l'utilisateur dans l'onglet Hockey). DAILY_HOCKEY=6 pour le réactiver.
+const MAX_HOCKEY = Number(process.env.DAILY_HOCKEY ?? 0);
 async function nhlTonight(day: string, notes: string[], log: (m: string) => void): Promise<DayFixture[]> {
   if (MAX_HOCKEY <= 0) return [];
   const next = new Date(Date.parse(`${day}T12:00:00Z`) + 86400000).toISOString().slice(0, 10);

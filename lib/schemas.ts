@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const SportSchema = z.enum(["football", "tennis", "hockey"]);
+export const SportSchema = z.enum(["football", "tennis", "hockey", "basketball"]);
 export type Sport = z.infer<typeof SportSchema>;
 
 // "home" = équipe à domicile / joueur 1, "away" = équipe à l'extérieur / joueur 2.
@@ -80,6 +80,9 @@ export const MarketCategorySchema = z.enum([
   "btts_periodes",
   "buts_periode",
   "marque_chaque_periode",
+  "points",
+  "points_equipe",
+  "points_joueur",
 ]);
 export type MarketCategory = z.infer<typeof MarketCategorySchema>;
 

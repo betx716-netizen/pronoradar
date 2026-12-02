@@ -48,6 +48,10 @@ export const LEAGUES: Record<Sport, League[]> = {
     { name: "WTA", oddsKey: "tennis_wta", apiFootballId: null },
   ],
   hockey: [{ name: "NHL", oddsKey: "icehockey_nhl", apiFootballId: null }],
+  basketball: [
+    { name: "NBA", oddsKey: "basketball_nba", apiFootballId: null },
+    { name: "EuroLigue", oddsKey: "basketball_euroleague", apiFootballId: null },
+  ],
 };
 
 export const findLeague = (sport: Sport, name: string) => LEAGUES[sport].find((l) => l.name === name);

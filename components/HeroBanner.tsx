@@ -24,7 +24,10 @@ export function HeroBanner({
     { label: "Value bets", value: values },
   ];
   return (
-    <section className="fade-in relative mb-6 overflow-hidden rounded-3xl border border-white/5 bg-[radial-gradient(120%_90%_at_100%_0%,rgba(34,197,94,0.35),transparent_55%),#0d1210] p-5 text-white">
+    <section
+      className="fade-in relative mb-6 overflow-hidden rounded-3xl border border-white/5 p-5 text-white"
+      style={{ background: "radial-gradient(120% 90% at 100% 0%, rgba(34,197,94,0.35), transparent 55%), #0d1210" }}
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-[0.6875rem] font-extrabold uppercase tracking-[0.25em] text-accent">{premium ? "★ Membre VIP" : "Compte gratuit"}</p>

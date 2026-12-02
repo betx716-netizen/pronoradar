@@ -87,6 +87,17 @@ Donne ensuite, chacun avec une probabilité en % :
 - le vainqueur prolongation comprise (resultat), le total de buts du match (buts, ligne 5,5 ou 6,5) et la puck line ±1,5 (handicap).
 Pas de composition d'équipe sur terrain : mets lineups à null.`;
 
+// Basket (NBA, EuroLigue) : pas de nul, des points et des joueurs.
+const BASKET_FOCUS = `C'est un match de BASKET. Ignore les marchés du football (buts, corners, cartons, mi-temps…). Il n'y a pas de nul (prolongation comprise).
+Recherche en priorité, avec des sources de moins de 7 jours : les blessés et joueurs ménagés (load management), les matchs joués deux soirs de suite, la forme sur les 10 derniers matchs, le rythme (pace) et l'efficacité offensive et défensive des deux équipes, et les meilleurs marqueurs du moment.
+Donne ensuite, chacun avec une probabilité en % :
+- le vainqueur prolongation comprise (resultat) ;
+- le handicap de points le plus pertinent, ex. « Lakers -5,5 » (handicap) ;
+- le total de points du match, ex. « Plus de 224,5 points » (points) ;
+- les points d'une équipe, ex. « Celtics plus de 112,5 points » (points_equipe) ;
+- 3 ou 4 joueurs et leur ligne de points, ex. « Jayson Tatum plus de 26,5 points » (points_joueur), en tenant compte des blessés.
+Pas de composition sur terrain : mets lineups à null.`;
+
 const MODE_SETTINGS = {
   rapide: { sourcesTarget: "4 à 6", injuries: false },
   complete: { sourcesTarget: "8 à 12", injuries: true },
@@ -208,7 +219,7 @@ async function analyzeWithGemini(
     req.competition ? `Compétition : ${req.competition}.` : "",
     req.date ? `Date : ${req.date}.` : "Si la date n'est pas précisée, prends la prochaine rencontre entre eux.",
     knownFacts(req, insight, history),
-    req.sport === "hockey" ? HOCKEY_FOCUS : "",
+    req.sport === "hockey" ? HOCKEY_FOCUS : req.sport === "basketball" ? BASKET_FOCUS : "",
     "Recense les pronostics publiés sur ce match, puis donne ton analyse.",
   ]
     .filter(Boolean)
@@ -234,7 +245,9 @@ async function analyzeWithGemini(
         usage,
         onProgress,
         queries:
-          req.sport === "hockey"
+          req.sport === "basketball"
+            ? [`${req.home} vs ${req.away} prediction picks`, `${req.home} ${req.away} injury report`]
+            : req.sport === "hockey"
             ? [`${req.home} vs ${req.away} NHL prediction goal scorers`, `${req.home} ${req.away} starting goalies injuries`]
             : [`${req.home} ${req.away} pronostic`, `${req.home} vs ${req.away} prediction`, `${req.home} ${req.away} compositions officielles probables`],
       });
@@ -250,7 +263,7 @@ async function analyzeWithGemini(
   analysis.match.sport = req.sport;
   analysis.match.home = req.home;
   analysis.match.away = req.away;
-  if (req.sport === "hockey") analysis.lineups = null;
+  if (req.sport === "hockey" || req.sport === "basketball") analysis.lineups = null;
   if (offline) {
     // Sans recherche web, rien de daté ni de nominatif : pas de compositions, d'absences ni de paris sur un joueur,
     // et jamais une confiance élevée.

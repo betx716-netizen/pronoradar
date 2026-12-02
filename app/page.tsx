@@ -78,6 +78,7 @@ const DEFAULT_FAVORITES: Record<Sport, string[]> = {
   football: ["Ligue des Champions", "Ligue 1", "Premier League"],
   tennis: ["ATP", "WTA"],
   hockey: ["NHL"],
+  basketball: ["NBA"],
 };
 
 type Tab = "matchs" | "direct" | "analyses" | "coupon" | "suivi";
@@ -939,8 +940,9 @@ function App() {
               onUnlock={unlock}
             />
             <DailyCoupons headless onResults={importDaily} onOpen={setDetail} onUnlock={unlock} refreshKey={`${session.email}|${premium}`} />
-            <TopPicks results={visibleResults} onOpen={setDetail} />
-            <TopScorers results={visibleResults} onOpen={setDetail} locked={!premium} onUnlock={unlock} />
+            {/* Mises en avant de l'accueil : football uniquement (hockey, basket et tennis restent dans leur onglet). */}
+            <TopPicks results={visibleResults.filter((r) => r.analysis.match.sport === "football")} onOpen={setDetail} />
+            <TopScorers results={visibleResults.filter((r) => r.analysis.match.sport === "football")} onOpen={setDetail} locked={!premium} onUnlock={unlock} />
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h1 className="text-2xl font-bold tracking-tight">
@@ -954,15 +956,15 @@ function App() {
                   {auto ? `dans ${leagues.length} championnat${leagues.length > 1 ? "s" : ""}` : "dans tes championnats"}. Sélectionnez les rencontres à analyser.
                 </p>
               </div>
-              <div className="flex rounded-xl border border-border bg-surface p-1">
-                {(["football", "tennis", "hockey"] as Sport[]).map((s) => (
+              <div className="scrollbar-none flex max-w-full overflow-x-auto rounded-xl border border-border bg-surface p-1">
+                {(["football", "basketball", "tennis", "hockey"] as Sport[]).map((s) => (
                   <button
                     key={s}
                     onClick={() => switchSport(s)}
                     disabled={running}
-                    className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold ${sport === s ? "bg-accent text-on-accent" : "text-muted hover:text-text"}`}
+                    className={`shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-semibold ${sport === s ? "bg-accent text-on-accent" : "text-muted hover:text-text"}`}
                   >
-                    {s === "football" ? "⚽ Football" : s === "tennis" ? "🎾 Tennis" : "🏒 Hockey"}
+                    {s === "football" ? "⚽ Football" : s === "basketball" ? "🏀 Basket" : s === "tennis" ? "🎾 Tennis" : "🏒 Hockey"}
                   </button>
                 ))}
               </div>
@@ -1277,7 +1279,7 @@ function App() {
                           className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3 py-2.5 text-left hover:border-accent/60"
                         >
                           <span className="min-w-0 truncate text-sm font-medium">
-                            {r.analysis.match.sport === "tennis" ? "🎾" : r.analysis.match.sport === "hockey" ? "🏒" : "⚽"}{" "}
+                            {r.analysis.match.sport === "tennis" ? "🎾" : r.analysis.match.sport === "hockey" ? "🏒" : r.analysis.match.sport === "basketball" ? "🏀" : "⚽"}{" "}
                             {r.analysis.match.home} – {r.analysis.match.away}
                           </span>
                           <span className="shrink-0 text-xs text-muted">

@@ -60,6 +60,9 @@ export const CATEGORY_LABELS: Record<MarketCategory, string> = {
   btts_periodes: "Les deux marquent (périodes)",
   buts_periode: "Buts par période",
   marque_chaque_periode: "Marque dans chaque période",
+  points: "Total de points",
+  points_equipe: "Points d'une équipe",
+  points_joueur: "Points d'un joueur",
 };
 
 export type CouponLeg = { match: string; competition: string; date: string | null; pick: MarketPick };
