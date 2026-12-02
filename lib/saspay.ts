@@ -71,8 +71,8 @@ export async function settlePayment(id: string): Promise<{ status: string; premi
     return { status: "accepted", premiumUntil: (until as string | null) ?? null };
   }
   // Une tentative ratée (solde insuffisant, code faux…) ne clôt pas la session : le client peut réessayer sur la même page.
-  // On ne refuse que si la session elle-même est terminée sans paiement.
-  if (["CANCELLED", "EXPIRED"].includes(st.status ?? "")) {
+  // On ne refuse que si la session elle-même est en échec ou terminée ; un paiement refusé reste revérifié ensuite.
+  if (["FAILED", "CANCELLED", "EXPIRED"].includes(st.status ?? "")) {
     await db().from("payments").update({ status: "refused", details: { ...(pay.details as object), saspay: st } }).eq("id", id).eq("status", "pending");
     return { status: "refused", premiumUntil: null };
   }
